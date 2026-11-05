@@ -86,7 +86,7 @@
 - Looked at on screenshots from four short windowed runs (two pilots, then one: before the free pick, after it, after a purchase and after a refusal). The DONE button first sat under the hand, over the HUD bar, so it moved to the name row.
 - Checks: `bash tools/check.sh`: `check: PASS` (quiz fuzz 18000 questions 0 bad; `cards: ok`, `economy: ok`, `shop: ok`, `economy gate: ok`, `lob-free` landed, `stuck: cases=154 wedged=0`, `vending machine: cards bought=13 seeds spent=235`; then the tank and drone run with `mechs: ok`, `cards bought=5 seeds spent=90`).
 - Open: the prices are a first pass and no person has played them (see Known gaps); the free card and the prices need a child's eye. Paid cards were not played through the real quiz screen by a person.
-- Committed on `main`, not pushed.
+- Committed on `main`, pushed to GitHub (3543aca on `origin/main`).
 - Next: the handbook, then the Workshop's ADR. A play session by a person first would tell more than another round of tests.
 
 ### 2026-11-05 · The tank and the drone (ADR-0003, steps three to five)
@@ -99,7 +99,7 @@
 - Two bugs on the way: weapon variables derived from the untyped `mech` need explicit types (the project treats an inferred Variant as an error), and a stomp or gust called in the frame a rat spawns misses it, because the arena's spatial index only learns of it a frame later.
 - Re-ran the pixel comparison of the original two mechs against the baseline from before the roster work: 0 differing pixels in all 12 images, even with the shared hover hook, shadow change and the new weight rules.
 - Checks: `bash tools/check.sh`: `check: PASS` (`cards: ok`, `economy: ok`, `economy gate: ok`, `lob-free` landed, `stuck: cases=154 wedged=0`, then the tank and drone run with `mechs: ok`).
-- Committed on `main`, not pushed.
+- Committed on `main`, pushed to GitHub (3543aca on `origin/main`).
 - Next: cards that build and upgrade the mech.
 
 ### 2026-11-05 · Picture-first cards
@@ -113,7 +113,7 @@
   - `tools/SmokeTest.gd --cards` asserts every card has a face, a short name of 13 characters or fewer, a real picture, 1 to 3 arrows, and a bad picture on cursed cards. Mutation test: a 18-character name and a misspelled picture name gave 2 `ERROR: cards:` lines; restored.
   - `bash tools/check.sh`: `check: PASS` (`cards: ok (37 ...)`, quiz fuzz 18000 questions 0 bad, `economy: ok`, `economy gate: ok`, `lob-free` landed, `stuck: cases=154 wedged=0 embedded_frames=0`).
   - Looked at on screenshots from short windowed runs: the real draft screen for two pilots and for one, the pause menu and the game-over screen.
-- Committed on `main` together with the mech roster work below, not pushed.
+- Committed on `main` together with the mech roster work below, pushed to GitHub.
 - Next: the tank and the drone.
 
 ### 2026-11-05 · Mechs become a data roster (ADR-0003, step one)
@@ -125,7 +125,7 @@
 - Caught on the way: `visual` had to be typed `MechVisual` (not `Node2D`) for `visual.vent_offset()` to parse, and the builder script missed one dedent in `BrawlerWeapon.gd`. The check caught both at once.
 - ADR-0003 records the roster architecture and proposes the tank (HOWITZER-9: artillery, stomp, barely slowed by weight) and the drone (WHIRLYBIRD-Z: flies over cliffs, seed bombs, rotor gust, slowed most by weight) for the owner to confirm.
 - Checks: `bash tools/check.sh`: `check: PASS` (quiz fuzz 18000 questions 0 bad, `economy: ok`, `economy gate: ok`, `lob-free` landed, `stuck: cases=154 wedged=0 embedded_frames=0`).
-- Committed on `main` together with the picture cards above, not pushed.
+- Committed on `main` together with the picture cards above, pushed to GitHub.
 - Next: the tank and the drone.
 
 ### 2026-11-05 · Merged the puzzles and mech-stuck branches

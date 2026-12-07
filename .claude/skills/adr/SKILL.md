@@ -4,7 +4,7 @@ description: Start a new architecture decision record in docs/adr/, numbered aft
 argument-hint: <short decision title>
 ---
 
-<!-- project-kit 1.0.0 -->
+<!-- project-kit 1.6.0 -->
 
 # New ADR
 

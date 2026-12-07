@@ -3,7 +3,7 @@ name: verify
 description: Run HamsterFront's checks before calling a change done. Use after editing code, and before /handoff.
 ---
 
-<!-- project-kit 1.0.0 -->
+<!-- project-kit 1.6.0 -->
 
 # Verify a change
 

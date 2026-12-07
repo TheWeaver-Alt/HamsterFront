@@ -1,5 +1,5 @@
 {
-  "kit": "1.0.0",
+  "kit": "1.6.0",
   "name": "HamsterFront",
   "tagline": "A 2D top-down action tower defense roguelite for 1-2 players (local co-op), built in Godot 4 with GDScript.",
   "modules": [],
@@ -33,6 +33,13 @@
   ],
   "guard": "kit",
   "state_hook": "kit",
+  "coordination": {
+    "hands": [
+      "claude"
+    ],
+    "agy_left_out": "not allowed by the owner yet",
+    "personal": false
+  },
   "exceptions": {},
-  "aligned": "2026-11-02"
+  "aligned": "2026-12-07"
 }

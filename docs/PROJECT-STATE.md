@@ -1,8 +1,8 @@
 # Project state
 
-**Stage:** playable start to finish (twenty waves and a final boss), four mechs, English and Lithuanian · **Last updated:** 2026-11-07 · **Next:** the owner reads the Lithuanian and plays the whole game (siege tank, the Gouda, the new numbers).
+**Stage:** playable start to finish (twenty waves and a final boss), four mechs, English and Lithuanian · **Last updated:** 2026-12-07 · **Next:** the owner reads the Lithuanian and plays the whole game (siege tank, the Gouda, the new numbers).
 
-<!-- project-kit 1.0.0. This file owns status. /handoff rewrites Now and adds a session-log entry at the top. -->
+<!-- project-kit 1.6.0. This file owns status. /handoff rewrites Now and adds a session-log entry at the top. -->
 
 ## Now
 
@@ -21,6 +21,7 @@
 - The title screen plays a recorded song, `assets/music/syncopated-riff.mp3`, looping ([ADR-0004](adr/0004-menu-song-is-a-recorded-file.md), Proposed). The battle and build-phase music is procedural chiptune (ducking; M toggles it). Also gas, flame and scorch hazards, iris scene transitions, and polished FX, HUD and menus.
 - Export presets for Windows, Linux and macOS. Fullscreen by default, F11 toggles, Esc on the title screen quits. The Windows export was rebuilt on 2026-11-05 after the ending, siege mode and Lithuanian work (`builds/windows/HamsterFront.exe`, 115 MB, gitignored); it starts and keeps running for 8 seconds without a script error.
 - `bash tools/check.sh` fuzzes the Learning Mode question generators (18,000 questions), then runs the two-bot playtest headless on Godot 4.7.2. It clears 5 waves and carries six regressions: a mortar shell outliving its tower (`--lob-free`), a mech wedged in a new tower (`--stuck`), the Silo store rules and the Learning Mode puzzle gate (`--economy`), the card prices and the vending machine's rules (`--shop`), and the menu song importing, loading and looping (`--music`). A second run plays the tank and the drone (`--mechs`).
+- **Project setup:** aligned to project-kit 1.6.0 on 2026-12-07 (was 1.0.0), not committed. `.handover/` (for work orders from Wright, empty) and `.agents/` (the Antigravity bridge to `.claude/`) exist, `AGENTS.md` has a *Coordination* section, and both hooks are the kit's current copies. The Superpowers module was declined. No contract has ever been dispatched here.
 
 ## In progress
 
@@ -82,11 +83,23 @@
 | 2026-11-02 | Robot and octopus from the start; tank and drone unlock in the Workshop (to go into the Workshop's ADR) | owner | this file |
 | 2026-11-02 | Build order: economy, chassis, cards, Workshop; visual puzzles in parallel | owner | this file |
 | 2026-11-02 | The game is called HamsterFront (was "Defence of Hamsterland: Mech-Pouch Protocol"). The title screen keeps "MECH-POUCH PROTOCOL" as its subtitle. | owner | `project.godot`, `README.md` |
+| 2026-12-07 | Aligned to project-kit 1.6.0 (hands `claude` only, `personal: false`; the optional Superpowers module declined) | owner | `.claude/project-kit.json` |
 | 2026-11-02 | Aligned to project-kit 1.0.0 | owner | `.claude/project-kit.json` |
 | 2026-11-02 | Commit the `.uid` files Godot 4.4+ writes | owner | `AGENTS.md` (Project rules) |
 | 2026-11-02 | GitHub's default branch is `main` | owner | GitHub repo settings |
 
 ## Session log
+
+### 2026-12-07 · Aligned to project-kit 1.6.0
+
+- The owner said "Yes, align" and approved every row of the plan (all rows, `personal: false`, no Superpowers). Nothing was deleted or overwritten; the game's code is untouched.
+- Created (the kit never overwrites): `.handover/README.md`, `.agents/skills.json`, `.agents/hooks.json`.
+- Edited: `.claude/project-kit.json` (`kit` 1.0.0 to 1.6.0, a `coordination` block with `hands: ["claude"]` and `personal: false`, `aligned` 2026-12-07; every other key as it was); `AGENTS.md` (a *Coordination* section before *Project rules*, nothing else); `.claude/hooks/guard_private.py` (1.0.0 to 1.1.0) and `.claude/hooks/state_sync.py` (1.0.0 to 1.3.0), the kit's copies (the old ones held only the older kit code, no project lines); `.claude/settings.json` (a SessionStart entry running `state_sync.py`; the permissions and the other two hooks as they were); the kit mark in the four skills (`start`, `verify`, `handoff`, `adr`, whose bodies already matched the kit).
+- Left as they are: `CLAUDE.md` (its Hooks list still says `state_sync.py` runs at Stop only, and does not mention `.agents/`; a two-line doc fix the owner has not been asked about), and the manifest's `design: DESIGN.md` mapping (no such file; the check does not ask for one).
+- Checked by hand: the new guard blocks a read of a credentials file (exit 2) and passes a script; for an Antigravity-style call it answers `{"decision": "allow"}` or `deny`; `state_sync.py` is silent at SessionStart and asks for a state update at Stop when `.claude/` changed after this file (which is what the hook just did).
+- Checks: `python -I /c/agent-toolbox/plugins/project-kit/kit/kit.py check C:/HamsterFront`: before, required to fix 6, recommended 6, OK 24; after, required 0, recommended 0, OK 39. The project's own check, after every edit: `bash tools/check.sh`: `check: PASS`, no `ERROR:` line (`music: ok (menu song loads and loops, 200 s)`, `cards: ok (37 cards ...)`, `lang: ok (548 translations, 22 patterns tried, 592 strings in the code all translated)`, `economy: ok`, `shop: ok`, `economy gate: ok`, `mechs: ok (... siege mode ...)`, `boss: ok (summon, spit, roll, phases, dizzy, death, victory, keep playing; crashes=1)`, `final wave: WON after 113 s`). The game's code did not change, so this is the same result as before the alignment.
+- Not committed. A message to suggest: "Align to project-kit 1.6.0: .handover/, .agents/, Coordination rules, current hooks and skill marks".
+- Next: unchanged (the owner reads the Lithuanian and plays a full run).
 
 ### 2026-11-07 · The Gouda moves to wave 20
 

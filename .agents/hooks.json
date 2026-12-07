@@ -1,0 +1,23 @@
+{
+  "project-kit": {
+    "PreToolUse": [
+      {
+        "matcher": "*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python ../.claude/hooks/guard_private.py",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "type": "command",
+        "command": "python ../.claude/hooks/state_sync.py",
+        "timeout": 10
+      }
+    ]
+  }
+}

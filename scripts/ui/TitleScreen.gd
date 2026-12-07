@@ -58,6 +58,8 @@ var _seeds: Array = []           # decorative seeds flying onto the silo roof
 var _seed_t := 0.0
 var _rat_bark := {"i": -1, "t": 0.0, "text": ""}
 var _flash := 0.0
+var _prev_lang := false       # the language switch (L, or X on a pad) was held last frame
+var _prev_lmb := false
 
 
 func _ready() -> void:
@@ -95,9 +97,42 @@ func _toggle_held() -> bool:
 	return false
 
 
+## The language switch: L on the keyboard, X on a pad, or a click on the chip at the top right (ADR-0005).
+func _lang_switch_step() -> void:
+	var held := Input.is_physical_key_pressed(KEY_L)
+	for j in Input.get_connected_joypads():
+		if Input.is_joy_button_pressed(j, JOY_BUTTON_X):
+			held = true
+	var lmb := Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
+	var click := lmb and not _prev_lmb and _lang_chip_rect().has_point(get_local_mouse_position())
+	_prev_lmb = lmb
+	if (held and not _prev_lang) or click:
+		Lang.toggle()
+		Sfx.play("select", 1.2)
+		_flash = 0.5
+	_prev_lang = held
+
+
+func _lang_chip_rect() -> Rect2:
+	return Rect2(534, 3, 102, 12)
+
+
+func _draw_lang_chip() -> void:
+	var r := _lang_chip_rect()
+	PixelArt.draw_box(self, r, Color(0.08, 0.05, 0.1, 0.85), PixelArt.C["G"])
+	var x := r.position.x + 5.0
+	PixelArt.draw_text(self, Vector2(x, r.position.y + 4), "[L]", PixelArt.C["u"])
+	x += PixelArt.text_width("[L]") + 5.0
+	for c in Lang.LANGS:
+		var label: String = Lang.NAMES[c]
+		PixelArt.draw_text(self, Vector2(x, r.position.y + 4), label, PixelArt.C["y"] if c == Lang.code else PixelArt.C["g"])
+		x += PixelArt.text_width(label) + 6.0
+
+
 func _process(delta: float) -> void:
 	_t += delta
 	_join_cd = maxf(0.0, _join_cd - delta)
+	_lang_switch_step()
 	_flash = maxf(0.0, _flash - delta * 3.0)
 	_update_seeds(delta)
 	for inp in inputs:
@@ -563,6 +598,7 @@ func _draw_footer() -> void:
 	PixelArt.draw_text(self, Vector2(6, 351), "ESC: QUIT", PixelArt.C["G"].lightened(0.3))
 	var fs := "F11: WINDOW" if GameManager.is_fullscreen() else "F11: FULLSCREEN"
 	PixelArt.draw_text(self, Vector2(634 - PixelArt.text_width(fs), 351), fs, PixelArt.C["G"].lightened(0.3))
+	_draw_lang_chip()
 
 
 func _draw_controls_page() -> void:
@@ -595,14 +631,15 @@ func _draw_controls_page() -> void:
 	var hy := r.position.y + 22
 	PixelArt.draw_text(self, Vector2(hx, hy), "HOW TO PLAY", PixelArt.C["y"])
 	hy += 9
+	var tight := Lang.code != "en"
 	for tip in TIPS:
-		hy = _wrap(Vector2(hx, hy), tip[0], 224.0, PixelArt.C[tip[1]]) + 3
-	hy += 5
+		hy = _wrap(Vector2(hx, hy), tip[0], 224.0, PixelArt.C[tip[1]]) + (2 if tight else 3)
+	hy += 3 if tight else 5
 	PixelArt.draw_text(self, Vector2(hx, hy), "THE UNDER-SCURRIERS", PixelArt.C["y"])
 	hy += 9
 	for e in ENEMIES:
 		PixelArt.draw_text(self, Vector2(hx, hy), e[0], PixelArt.C[e[2]].lightened(0.2))
-		hy = _wrap(Vector2(hx + 6, hy + 7), e[1], 218.0, PixelArt.C["g"]) + 2
+		hy = _wrap(Vector2(hx + 6, hy + 7), e[1], 218.0, PixelArt.C["g"]) + (1 if tight else 2)
 	draw_rect(Rect2(hx - 8, r.position.y + 22, 1, 214), PixelArt.C["G"])
 	PixelArt.draw_text_centered(self, Vector2(320, r.end.y - 10), "PRESS [TAB] / (Y) OR CONFIRM TO GO BACK", PixelArt.C["g"], false)
 
@@ -610,15 +647,15 @@ func _draw_controls_page() -> void:
 func _wrap(pos: Vector2, text: String, width: float, col: Color) -> float:
 	var line := ""
 	var y := pos.y
-	for word in text.split(" ", false):
+	for word in Lang.t(text).split(" ", false):
 		var test := word if line == "" else line + " " + word
-		if PixelArt.text_width(test) > width and line != "":
-			PixelArt.draw_text(self, Vector2(pos.x, y), line, col)
+		if PixelArt.text_width_raw(test) > width and line != "":
+			PixelArt.draw_text_raw(self, Vector2(pos.x, y), line, col)
 			y += 7
 			line = word
 		else:
 			line = test
 	if line != "":
-		PixelArt.draw_text(self, Vector2(pos.x, y), line, col)
+		PixelArt.draw_text_raw(self, Vector2(pos.x, y), line, col)
 		y += 7
 	return y

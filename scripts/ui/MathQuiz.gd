@@ -265,7 +265,7 @@ func _answer(i: int) -> void:
 		_wobble = 1.0
 		_lock_t = 0.35
 		Sfx.play("deny", 1.2, -14.0)
-		_bubble = "TRY AGAIN! " + String(q.get("hint", ""))
+		_bubble = "TRY AGAIN! %s" % String(q.get("hint", ""))
 		if _hint_t < 0.0:
 			_hint_t = 0.0
 		sel = i
@@ -505,7 +505,7 @@ func _draw_star(c: Vector2, r: float, col: Color) -> void:
 func _wrap(text: String, max_chars: int) -> PackedStringArray:
 	var out: PackedStringArray = []
 	var cur := ""
-	for word in text.split(" ", false):
+	for word in Lang.t(text).split(" ", false):
 		if cur == "":
 			cur = word
 		elif cur.length() + 1 + word.length() <= max_chars:
@@ -1296,7 +1296,7 @@ func _draw_helper(dy: float) -> void:
 		return
 	var w := 0
 	for l in lines:
-		w = maxi(w, PixelArt.text_width(l))
+		w = maxi(w, PixelArt.text_width_raw(l))
 	var bh := lines.size() * 7 + 5
 	var br := Rect2(44, 278 + dy - bh - 6, maxf(float(w) + 8.0, 40.0), bh)
 	br.position.x = minf(br.position.x, 116.0 - br.size.x)
@@ -1307,5 +1307,5 @@ func _draw_helper(dy: float) -> void:
 	draw_rect(Rect2(72, br.end.y, 2, 1), Color8(255, 255, 255))
 	var yy := br.position.y + 3
 	for l in lines:
-		PixelArt.draw_text(self, Vector2(br.position.x + 4, yy), l, k)
+		PixelArt.draw_text_raw(self, Vector2(br.position.x + 4, yy), l, k)
 		yy += 7

@@ -10,6 +10,7 @@ const SPAWN_BARKS := [
 	"For the Horned One! Swarm-swarm!",
 ]
 const OGRE_BARKS := ["RAAAGH! SMASH-CRUSH FLUFF-THINGS!", "OGRE HUNGRY! OGRE THROW!"]
+const GOUDA_BARKS := ["BOW-BOW TO THE GREAT HORNED GOUDA!", "THE HORNED ONE ARRIVES! SQUEAK-SQUEAK-SQUEAK!"]
 
 var arena = null
 var active := false
@@ -61,6 +62,10 @@ func build_roster(n: int) -> Array:
 	var monks := 0 if n < 3 else 1 + int((n - 3) / 2)
 	var roombas := 0 if n < 4 else 1 + int((n - 4) / 3)
 	var ogres := int(n / 5) if n % 5 == 0 else 0
+	var final := GameManager.is_final_wave(n)
+	if final:
+		ogres = clampi(n / 10, 1, 2)       # a Bruiser (two from wave 20) walks with the Gouda
+		packs = maxi(3, roundi(float(packs) * 0.6))     # a lighter swarm than a normal wave of this number
 	if ogres > 0:
 		packs = maxi(1, packs - 1)
 	var specials: Array = []
@@ -91,6 +96,11 @@ func build_roster(n: int) -> Array:
 		for i in ogres:
 			ogre_units.append("ogre")
 		out.append(_group(1.0 + span * 0.4, randi() % burrow_count, ogre_units, hp_mult * 0.85, 1.0))
+	if final:
+		# the Great Horned Gouda comes out of the middle of the swarm, with a long warning
+		var boss_group := _group(span * 0.35, randi() % burrow_count, ["gouda"], hp_mult * 0.75, 1.0)
+		boss_group["tele"] = 2.6
+		out.append(boss_group)
 	return out
 
 
@@ -137,6 +147,11 @@ func _spawn(kind: String, g: Dictionary) -> void:
 		g["first"] = false
 		if randf() < 0.55:
 			JuiceManager.bark(rat, SPAWN_BARKS[0] if randf() < 0.6 else SPAWN_BARKS[randi() % SPAWN_BARKS.size()], "rat", false, 1.0)
+	if kind == "gouda":
+		JuiceManager.add_trauma(1.0)
+		Sfx.play("ogre_roar", 0.5)
+		JuiceManager.bark(rat, GOUDA_BARKS[randi() % GOUDA_BARKS.size()], "boss", true)
+		GameManager.say("THE GREAT HORNED GOUDA!", "IT IS THE RATS' GOD. KNOCK IT DOWN!", Color8(255, 150, 60))
 	if kind == "ogre":
 		JuiceManager.add_trauma(0.6)
 		Sfx.play("ogre_roar")

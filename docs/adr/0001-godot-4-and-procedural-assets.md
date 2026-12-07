@@ -32,3 +32,7 @@ A 2D pixel-art action tower defense for 1–2 local players on desktop, with gam
 - Easier: every visual and sound is reproducible from source, and the repo stays small.
 - Harder: art direction lives in `scripts/art/` code, so polish passes are code changes.
 - Revisit: if hand-made art or recorded audio becomes a goal, write a new ADR that supersedes this one.
+
+## Amended
+
+2026-11-05: [ADR-0004](0004-menu-song-is-a-recorded-file.md) allows one recorded file, the title screen's song. Everything else above still stands.

@@ -82,6 +82,22 @@ const GLYPHS := {
 	"{": "010111111111010", "}": "010111010111010",
 }
 
+## The nine Lithuanian letters (ADR-0005), capitals only like the rest of the font (lower case draws as the capital).
+## `rows` are six rows of the glyph. `above`: the first row is an accent (a caron, a dot or a bar) drawn two pixels
+## above the capital's height, with a clear row between it and the letter (without that gap a bar over U reads as O);
+## otherwise the last row is an ogonek hooking out below. Ogonek letters are four wide.
+const EXTRA_GLYPHS := {
+	"Ą": {"rows": ["0100", "1010", "1110", "1010", "1010", "0011"], "above": false, "lower": "ą"},
+	"Č": {"rows": ["101", "011", "100", "100", "100", "011"], "above": true, "lower": "č"},
+	"Ę": {"rows": ["1110", "1000", "1100", "1000", "1110", "0011"], "above": false, "lower": "ę"},
+	"Ė": {"rows": ["010", "111", "100", "110", "100", "111"], "above": true, "lower": "ė"},
+	"Į": {"rows": ["1110", "0100", "0100", "0100", "1110", "0011"], "above": false, "lower": "į"},
+	"Š": {"rows": ["101", "011", "100", "010", "001", "110"], "above": true, "lower": "š"},
+	"Ų": {"rows": ["1010", "1010", "1010", "1010", "1110", "0011"], "above": false, "lower": "ų"},
+	"Ū": {"rows": ["111", "101", "101", "101", "101", "111"], "above": true, "lower": "ū"},
+	"Ž": {"rows": ["101", "111", "001", "010", "100", "111"], "above": true, "lower": "ž"},
+}
+
 var font: FontFile
 var theme: Theme
 var _cache: Dictionary = {}
@@ -103,6 +119,7 @@ func _ready() -> void:
 		load("res://scripts/art/TankArt.gd"),
 		load("res://scripts/art/DroneArt.gd"),
 		load("res://scripts/art/MechIconArt.gd"),
+		load("res://scripts/art/GoudaArt.gd"),
 	]
 	_hit_flash_shader = load("res://shaders/hit_flash.gdshader")
 
@@ -320,8 +337,19 @@ static func blit(dst: Image, src: Image, x: int, y: int) -> void:
 func _build_font() -> void:
 	var count := 128
 	var cell := 6
-	var atlas := Image.create(count * cell, 6, false, Image.FORMAT_RGBA8)
+	var extra_keys: Array = EXTRA_GLYPHS.keys()
+	var atlas := Image.create((count + extra_keys.size()) * cell, 7, false, Image.FORMAT_RGBA8)
 	atlas.fill(Color(0, 0, 0, 0))
+	# the Lithuanian letters sit after the ASCII cells; an accent gets a blank row between it and its letter
+	for i in extra_keys.size():
+		var rows: Array = EXTRA_GLYPHS[extra_keys[i]]["rows"].duplicate()
+		if EXTRA_GLYPHS[extra_keys[i]]["above"]:
+			rows.insert(1, "0".repeat((rows[0] as String).length()))
+		for y in rows.size():
+			var row: String = rows[y]
+			for x in row.length():
+				if row[x] == "1":
+					atlas.set_pixel((count + i) * cell + x, y, Color.WHITE)
 	for key in GLYPHS.keys():
 		var code: int = (key as String).unicode_at(0)
 		if code >= count:
@@ -355,6 +383,17 @@ func _build_font() -> void:
 		font.set_glyph_size(0, sz, code, Vector2(gw, 5))
 		font.set_glyph_uv_rect(0, sz, code, Rect2(src_code * cell, 0, gw, 5))
 		font.set_glyph_texture_idx(0, sz, code, 0)
+	for i in extra_keys.size():
+		var spec: Dictionary = EXTRA_GLYPHS[extra_keys[i]]
+		var gw := int((spec["rows"][0] as String).length())
+		for ch in [extra_keys[i], spec["lower"]]:
+			var xc: int = (ch as String).unicode_at(0)
+			font.set_glyph_advance(0, FONT_SIZE, xc, Vector2(gw + 1, 0))
+			var gh := 7 if spec["above"] else 6
+			font.set_glyph_offset(0, sz, xc, Vector2(0, -gh if spec["above"] else -5))
+			font.set_glyph_size(0, sz, xc, Vector2(gw, gh))
+			font.set_glyph_uv_rect(0, sz, xc, Rect2((count + i) * cell, 0, gw, gh))
+			font.set_glyph_texture_idx(0, sz, xc, 0)
 	ThemeDB.fallback_font = font
 	ThemeDB.fallback_font_size = FONT_SIZE
 
@@ -377,11 +416,21 @@ func _build_theme() -> void:
 # ------------------------------------------------------------------ canvas helpers
 
 func text_width(text: String, size: int = FONT_SIZE) -> int:
+	return text_width_raw(Lang.t(text), size)
+
+
+## Width of text that is already in the player's language (wrapped lines, typed-out barks): no translation.
+func text_width_raw(text: String, size: int = FONT_SIZE) -> int:
 	return int(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x)
 
 
 ## Draws pixel text with its top-left at `pos`.
 func draw_text(ci: CanvasItem, pos: Vector2, text: String, color: Color = Color.WHITE, size: int = FONT_SIZE) -> void:
+	draw_text_raw(ci, pos, Lang.t(text), color, size)
+
+
+## Draws text that is already in the player's language (pieces of a line Lang translated whole): no translation.
+func draw_text_raw(ci: CanvasItem, pos: Vector2, text: String, color: Color = Color.WHITE, size: int = FONT_SIZE) -> void:
 	var scale := int(size / FONT_SIZE)
 	var p := Vector2(roundf(pos.x), roundf(pos.y) + 5 * scale)
 	ci.draw_string(font, p, text, HORIZONTAL_ALIGNMENT_LEFT, -1, size, color)

@@ -455,7 +455,7 @@ func _request_take(i: int) -> void:
 ## The line above a Learning Mode puzzle: the free card says "card", a bought one says what is being bought.
 func _quiz_reason(i: int) -> String:
 	if picked[i]:
-		return "BUY " + String(CardFaces.of(hands[i][cursor[i]])["short"])
+		return "BUY %s" % String(CardFaces.of(hands[i][cursor[i]])["short"])
 	return "card"
 
 
@@ -682,14 +682,14 @@ func _draw_machine() -> void:
 	# flickering sign
 	var sign_r: Rect2 = UIArtScript.VEND_SIGN
 	var sign_pos := Vector2(-MACHINE_W / 2.0, -h) + sign_r.position + Vector2(1, 1)
-	var text := "SNAX OF DESTINY"
+	var text := Lang.t("SNAX OF DESTINY")
 	var flick := randf() < 0.06
 	var col := PixelArt.C["y"] if not flick else PixelArt.C["Y"].darkened(0.5)
-	if flick:
+	if flick and text.length() > 6:
 		# a dead letter or two
 		text = text.substr(0, 5) + " " + text.substr(6)
-	var tw := PixelArt.text_width(text)
-	PixelArt.draw_text(self, sign_pos + Vector2(roundf((sign_r.size.x - tw) / 2.0), 3), text, col)
+	var tw := PixelArt.text_width_raw(text)
+	PixelArt.draw_text_raw(self, sign_pos + Vector2(roundf((sign_r.size.x - tw) / 2.0), 3), text, col)
 	if not flick:
 		draw_rect(Rect2(sign_pos + Vector2(2, 1), Vector2(sign_r.size.x - 4, 1)), Color(1, 0.9, 0.4, 0.15))
 	# glow from the slot while dispensing
@@ -945,9 +945,9 @@ func _draw_card_back(r: Rect2, tier_col: Color) -> void:
 func _wrap_text(pos: Vector2, text: String, width: float, col: Color, centered: bool, max_y: float = 99999.0) -> float:
 	var lines: PackedStringArray = []
 	var line := ""
-	for word in text.split(" ", false):
+	for word in Lang.t(text).split(" ", false):
 		var test := word if line == "" else line + " " + word
-		if PixelArt.text_width(test) > width and line != "":
+		if PixelArt.text_width_raw(test) > width and line != "":
 			lines.append(line)
 			line = word
 		else:
@@ -961,10 +961,10 @@ func _wrap_text(pos: Vector2, text: String, width: float, col: Color, centered: 
 		step = maxf(6.0, floorf((max_y - pos.y) / lines.size()))
 	for l in lines:
 		if centered:
-			var lw := PixelArt.text_width(l)
-			PixelArt.draw_text(self, Vector2(roundf(pos.x + (width - lw) / 2.0), y), l, col)
+			var lw := PixelArt.text_width_raw(l)
+			PixelArt.draw_text_raw(self, Vector2(roundf(pos.x + (width - lw) / 2.0), y), l, col)
 		else:
-			PixelArt.draw_text(self, Vector2(pos.x, y), l, col)
+			PixelArt.draw_text_raw(self, Vector2(pos.x, y), l, col)
 		y += step
 	return y
 
@@ -994,7 +994,7 @@ func _draw_hand_labels() -> void:
 					other_waiting = true
 			var got: String = "GOT %d CARDS" % taken[i].size()
 			if taken[i].size() == 1:
-				got = "GOT: " + String(CardFaces.of(hands[i][taken[i][0]])["short"])
+				got = "GOT: %s" % String(CardFaces.of(hands[i][taken[i][0]])["short"])
 			status = ("WAITING FOR P%d..." % (2 if i == 0 else 1)) if other_waiting else got
 			scol = PixelArt.C["Z"]
 		elif _state == S.PICK:
@@ -1002,7 +1002,7 @@ func _draw_hand_labels() -> void:
 			var verb := "BUY" if picked[i] else "TAKE"
 			status = "%s/%s BROWSE   [%s] %s" % [_glyph_lr(inp, true), _glyph_lr(inp, false), inp.glyph("confirm"), verb]
 			if inp.device == "kbm":
-				status = "A/D OR MOUSE   [E]/CLICK " + verb
+				status = "A/D OR MOUSE   [E]/CLICK %s" % verb
 			scol = PixelArt.C["y"] if int(_age * 2.0) % 2 == 0 else PixelArt.C["w"]
 			if _notice_t[i] > 0.0:
 				status = String(_notice[i])
@@ -1015,7 +1015,7 @@ func _draw_hand_labels() -> void:
 			var cur: Dictionary = hands[i][cursor[i]]
 			var detail := String(cur["desc"])
 			if cur.has("downside"):
-				detail += "  BUT: " + String(cur["downside"])
+				detail = "%s  BUT: %s" % [detail, String(cur["downside"])]
 			var hand_w := sz.x * 3.0 + 12.0
 			# one hand is centred under the "PICK ONE CARD" prompt, so its line goes below that
 			_wrap_text(Vector2(cx - hand_w / 2.0, y + (36.0 if players.size() <= 1 else 22.0)), detail, hand_w, Color8(150, 152, 170), true)

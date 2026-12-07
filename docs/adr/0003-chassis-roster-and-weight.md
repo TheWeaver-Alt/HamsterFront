@@ -52,3 +52,7 @@ The drone flies: it ignores cliffs and towers (its collision mask leaves out `L_
 4. [x] WHIRLYBIRD-Z (art, flight, weapons, weight). Done 2026-11-05.
 5. [x] Bots and checks that drive all four mechs: `--chassis=a,b` and `--mechs` in the smoke test, and a tank-and-drone run in `tools/check.sh`.
 6. [ ] Lock the tank and the drone behind the Workshop (needs the Workshop's own ADR for the save file).
+
+## Amended
+
+2026-11-05, after the owner played: the tank's alt attack is now **Siege Mode**, a toggle borrowed from the owner's own idea ("tank can enter turret mode"). Digging in takes 0.8 s (nothing fires, the tank cannot walk), the old Stomp fires when it finishes, and while dug in the tank takes 40% less damage, is hard to shove, and its shells reach 340 px (200 mobile), hit for 55 (26 mobile), splash 36 px (24 mobile) and fire every 1.45 s (0.8 mobile). Packing up takes 0.5 s. The tank (260 HP, speed 62, 10% less damage taken) and the robot (175 HP, speed 78, 10% less damage taken, shotgun and fist about 25 to 40% stronger) were buffed; the spider ball (its sprint dash was called strong but it is fragile) and the drone (called good) were left alone. All numbers remain a first pass for a person to play.

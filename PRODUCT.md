@@ -8,7 +8,7 @@ Desktop: Windows, Linux and macOS (export presets in `export_presets.cfg`). Full
 
 ## Stack
 
-Godot 4.3+, GDScript, GL Compatibility renderer. All art and sound generated at runtime. See [ADR-0001](docs/adr/0001-godot-4-and-procedural-assets.md).
+Godot 4.3+, GDScript, GL Compatibility renderer. All art and sound generated at runtime, except the title song. See [ADR-0001](docs/adr/0001-godot-4-and-procedural-assets.md) and [ADR-0004](docs/adr/0004-menu-song-is-a-recorded-file.md).
 
 ## Users
 
@@ -16,7 +16,7 @@ One or two players at the same screen (local co-op). That includes a parent play
 
 ## Product Purpose
 
-**HamsterFront.** A 2D top-down action tower defense roguelite. Two hamsters in scrap-built mechs defend The Great Silo from the Under-Scurriers. The core loop is collecting seeds in a cheek pouch, then banking, cramming or spitting them, building and upgrading towers, and drafting upgrade cards after each wave (the first card is free, the rest cost seeds). With Learning Mode on, a player's card picks and tower upgrades activate by solving a maths puzzle.
+**HamsterFront.** A 2D top-down action tower defense roguelite. Two hamsters in scrap-built mechs defend The Great Silo from the Under-Scurriers. The core loop is collecting seeds in a cheek pouch, then banking, cramming or spitting them, building and upgrading towers, and drafting upgrade cards after each wave (the first card is free, the rest cost seeds). With Learning Mode on, a player's card picks activate by solving a maths puzzle (upgrades never do). A run lasts twenty waves and ends with the Great Horned Gouda, the rats' god; beating it wins the game, and the players may keep playing endless waves after that. The whole game can be played in English or Lithuanian.
 
 Undecided: what success means.
 
@@ -31,7 +31,7 @@ Played at home on one machine, offline, in short runs that end when the Silo's s
 ## Capabilities and Constraints
 
 - The app makes no outside requests.
-- No image or audio files: pixel art, the 3x5 font, 8-bit sound and chiptune music are all generated in code.
+- No image or audio files, except the title screen's song ([ADR-0004](docs/adr/0004-menu-song-is-a-recorded-file.md)): pixel art, the 3x5 font, 8-bit sound and the in-game chiptune music are all generated in code.
 - 640x360 base viewport, integer-scaled with nearest filtering.
 - Learning Mode: three levels (Counting, Maths to 10, Maths to 20). Shapes and patterns appear at every level. Time freezes while a player thinks.
 - KID MODE gives a tougher Silo, slower and weaker rats, and more starting seeds.

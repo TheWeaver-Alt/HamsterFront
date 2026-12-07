@@ -25,11 +25,11 @@ const DEFS := {
 		"name": "BRAWLER-01", "blurb": "ESPRESSO + DUCT TAPE", "script": "Brawler", "unlock": "start",
 		"weapon_pos": Vector2(0, -9), "weapon_front": 5.0, "shadow": 10.0, "flies": false,
 		"stats": {
-			"max_hp": 140.0, "move_speed": 74.0, "sprint_mult": 1.6, "damage_mult": 1.0, "fire_rate_mult": 1.0,
+			"max_hp": 175.0, "move_speed": 78.0, "sprint_mult": 1.6, "damage_mult": 1.0, "fire_rate_mult": 1.0,
 			"pierce": 0.0, "extra_projectiles": 0.0, "pouch_capacity": 50.0, "pouch_slow": 0.4,
 			"pickup_radius": 30.0, "heat_rate": 34.0, "heat_decay": 16.0, "heat_weight": 0.0, "alt_damage_mult": 1.0,
 			"alt_size_mult": 1.0, "spit_damage_mult": 1.0, "revive_speed": 1.0, "lifesteal": 0.0,
-			"seed_leak": 0.0, "damage_taken": 1.0, "vent_heal": 0.0, "spinout_bonus": 0.0,
+			"seed_leak": 0.0, "damage_taken": 0.9, "vent_heal": 0.0, "spinout_bonus": 0.0,
 		},
 	},
 	"wheeler": {
@@ -44,14 +44,14 @@ const DEFS := {
 		},
 	},
 	"tank": {
-		"name": "HOWITZER-9", "blurb": "BISCUIT-TIN ARTILLERY", "script": "Tank", "unlock": "workshop",
+		"name": "HOWITZER-9", "blurb": "BISCUIT-TIN ARTILLERY. ALT DIGS IN", "script": "Tank", "unlock": "workshop",
 		"weapon_pos": Vector2(0, -21), "weapon_front": 9.0, "shadow": 16.0, "flies": false,
 		"stats": {
-			"max_hp": 200.0, "move_speed": 56.0, "sprint_mult": 1.35, "damage_mult": 1.0, "fire_rate_mult": 1.0,
+			"max_hp": 260.0, "move_speed": 62.0, "sprint_mult": 1.4, "damage_mult": 1.0, "fire_rate_mult": 1.0,
 			"pierce": 0.0, "extra_projectiles": 0.0, "pouch_capacity": 90.0, "pouch_slow": 0.12,
 			"pickup_radius": 34.0, "heat_rate": 26.0, "heat_decay": 15.0, "heat_weight": 0.0, "alt_damage_mult": 1.0,
 			"alt_size_mult": 1.0, "spit_damage_mult": 1.0, "revive_speed": 1.0, "lifesteal": 0.0,
-			"seed_leak": 0.0, "damage_taken": 1.0, "vent_heal": 0.0, "spinout_bonus": 0.0,
+			"seed_leak": 0.0, "damage_taken": 0.9, "vent_heal": 0.0, "spinout_bonus": 0.0,
 		},
 	},
 	"drone": {

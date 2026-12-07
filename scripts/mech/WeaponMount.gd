@@ -80,3 +80,35 @@ func _alt() -> void:
 func _draw_weapon() -> void:
 	pass
 
+
+# A chassis whose weapon changes how the mech moves or takes hits (the tank's siege mode) overrides these.
+
+## Multiplies walking speed (0 = rooted).
+func move_mult() -> float:
+	return 1.0
+
+
+## Multiplies the damage the mech takes.
+func damage_taken_mult() -> float:
+	return 1.0
+
+
+## Multiplies knock-back applied to the mech.
+func knock_mult() -> float:
+	return 1.0
+
+
+## 0..1: how far the mech is dug in (drives its stabilizer art).
+func plant_amount() -> float:
+	return 0.0
+
+
+## A short status chip drawn beside the pilot's tag ("" for none).
+func status_text() -> String:
+	return ""
+
+
+## Extra world-space overlay drawn on the mech's overlay node (positions are relative to the mech).
+func draw_overlay(_ci: Node2D) -> void:
+	pass
+

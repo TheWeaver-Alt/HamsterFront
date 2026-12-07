@@ -45,7 +45,11 @@ var dash_dir := Vector2.ZERO
 const HOP_TIME := 0.42
 const HOP_SPEED := 150.0
 const HOP_HEIGHT := 16.0
+## Seconds before the bottle can rocket again, counted from take-off (the owner found hops too frequent).
+const HOP_COOLDOWN := 4.0
 var hop_t := 0.0
+var hop_cd := 0.0              # >0 while the bottle recharges
+var _hop_ready_fx := false
 var hop_dur := 0.0
 var hop_dir := Vector2.ZERO
 var hop_z := 0.0
@@ -168,10 +172,10 @@ func _physics_process(delta: float) -> void:
 	var move := input.move
 	if invert_t > 0.0:
 		move = -move
-	var sprinting := input.held("sprint") and move.length() > 0.1 and wheel.can_sprint()
+	var sprinting := input.held("sprint") and move.length() > 0.1 and wheel.can_sprint() and weapon.move_mult() > 0.0
 	wheel.tick(delta, sprinting)
 	# --- movement
-	var speed := stats.g("move_speed") * pouch.speed_mult()
+	var speed := stats.g("move_speed") * pouch.speed_mult() * weapon.move_mult()
 	if sprinting:
 		speed *= stats.g("sprint_mult")
 	if wheel.is_venting():
@@ -193,14 +197,18 @@ func _physics_process(delta: float) -> void:
 			GameManager.arena.fx.fire(global_position + Vector2(randf_range(-3, 3), -hop_z - 4), 1)
 		if hop_t <= 0.0:
 			_land()
-	velocity = desired + knock
+	velocity = desired + knock * weapon.knock_mult()
 	knock = knock.move_toward(Vector2.ZERO, 600.0 * delta)
 	move_and_slide()
-	# Jetpack: sprinting into a cliff (or pressing jump) rockets over it
+	# Jetpack: sprinting into a cliff (or pressing jump) rockets over it, then the bottle recharges
+	_tick_jetpack(delta)
 	if hop_t <= 0.0 and stats.has_flag("jetpack") and not wheel.is_spinning():
 		if input.just("jump"):
-			start_hop(move if move.length() > 0.2 else aim_dir)
-		elif sprinting and move.length() > 0.3:
+			if hop_cd <= 0.0:
+				start_hop(move if move.length() > 0.2 else aim_dir)
+			else:
+				Sfx.play("deny", 1.0, -8.0)
+		elif hop_cd <= 0.0 and sprinting and move.length() > 0.3:
 			for i in get_slide_collision_count():
 				var col := get_slide_collision(i)
 				var obj = col.get_collider()
@@ -395,10 +403,28 @@ func _on_sprint_trail() -> void:
 	visual.sprint_trail()
 
 
+## Counts the bottle down and pops a little ring when it is full again.
+func _tick_jetpack(delta: float) -> void:
+	if hop_cd > 0.0:
+		hop_cd = maxf(0.0, hop_cd - delta)
+		_hop_ready_fx = true
+	elif _hop_ready_fx:
+		_hop_ready_fx = false
+		if stats.has_flag("jetpack") and not downed:
+			GameManager.arena.fx.ring(global_position + Vector2(0, -10), 11.0, PixelArt.C["a"], 0.25)
+			Sfx.play("select", 1.5, -10.0)
+
+
+## 0 when the bottle is empty, 1 when it is ready.
+func jetpack_charge() -> float:
+	return 1.0 - clampf(hop_cd / HOP_COOLDOWN, 0.0, 1.0)
+
+
 func start_hop(dir: Vector2) -> void:
 	hop_dir = dir.normalized()
 	hop_t = HOP_TIME
 	hop_dur = HOP_TIME
+	hop_cd = HOP_COOLDOWN
 	_hop_extend = 0
 	collision_mask = GameManager.L_WORLD | GameManager.L_TOWERS
 	invuln = maxf(invuln, HOP_TIME)
@@ -478,7 +504,7 @@ func _process_warp(delta: float) -> void:
 func take_damage(amount: float, from_pos: Vector2 = Vector2.INF, quiet: bool = false) -> void:
 	if downed or invuln > 0.0 or GameManager.phase == "draft":
 		return
-	amount *= stats.g("damage_taken")
+	amount *= stats.g("damage_taken") * weapon.damage_taken_mult()
 	hp -= amount
 	if not quiet:
 		invuln = 0.2
@@ -646,20 +672,30 @@ func _draw_overlay() -> void:
 	# status chips beside the tag
 	if wheel.is_redline() and int(t * 6.0) % 2 == 0:
 		PixelArt.draw_text(overlay, Vector2(8, ty + 2), "HOT!", Color8(255, 64, 40))
+	var chip := weapon.status_text()
+	if chip != "":
+		var cw := PixelArt.text_width(chip)
+		PixelArt.draw_box(overlay, Rect2(8, ty - 1, cw + 4, 8), dark, col.darkened(0.25))
+		PixelArt.draw_text(overlay, Vector2(10, ty + 1), chip, Color8(255, 222, 170))
 	if pouch.is_full():
 		overlay.draw_texture(PixelArt.tex("seed_icon"), Vector2(-15, ty + roundf(sin(t * 6.0))))
+	weapon.draw_overlay(overlay)
+	# the jetpack's fizz bar fills under the feet while the bottle recharges
+	if hop_cd > 0.0 and stats.has_flag("jetpack"):
+		PixelArt.draw_bar(overlay, Rect2(-6, 5, 12, 1), jetpack_charge(), PixelArt.C["a"], PixelArt.C["k"], true)
 	# context prompt on a bordered plate; the button glyph glows in the pilot's colour
 	if context != "":
-		var tw := PixelArt.text_width(context)
+		var ctx := Lang.t(context)
+		var tw := PixelArt.text_width_raw(ctx)
 		var px0 := float(-tw / 2)
 		var py := top - 10.0 + lift
 		PixelArt.draw_box(overlay, Rect2(px0 - 3, py - 1, tw + 6, 9), dark, col.darkened(0.45) if context_ok else Color8(84, 70, 98))
 		var dim := Color8(255, 248, 231) if context_ok else Color8(160, 152, 140)
-		var close := context.find("]")
-		if context.begins_with("[") and close > 0:
-			var glyph := context.substr(0, close + 1)
-			PixelArt.draw_text(overlay, Vector2(px0, py + 1), glyph, col.lightened(0.25) if context_ok else dim)
-			PixelArt.draw_text(overlay, Vector2(px0 + PixelArt.text_width(glyph), py + 1), context.substr(close + 1), dim)
+		var close := ctx.find("]")
+		if ctx.begins_with("[") and close > 0:
+			var glyph := ctx.substr(0, close + 1)
+			PixelArt.draw_text_raw(overlay, Vector2(px0, py + 1), glyph, col.lightened(0.25) if context_ok else dim)
+			PixelArt.draw_text_raw(overlay, Vector2(px0 + PixelArt.text_width_raw(glyph), py + 1), ctx.substr(close + 1), dim)
 		else:
 			PixelArt.draw_text(overlay, Vector2(px0, py + 1), context, dim)
 	# mouse reticle for the keyboard+mouse pilot (kicks open when firing)

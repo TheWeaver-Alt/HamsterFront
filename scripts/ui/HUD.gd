@@ -201,7 +201,14 @@ func _draw_top_bar() -> void:
 	draw_rect(Rect2(0, 13, 640, 1), PixelArt.C["K"])
 	draw_rect(Rect2(0, 14, 640, 1), Color(0, 0, 0, 0.25))
 	# wave + phase
-	PixelArt.draw_text_outlined(self, Vector2(6, 4), "WAVE %d" % maxi(GameManager.wave, 0), PixelArt.C["Z"])
+	var wave_txt := "WAVE %d" % maxi(GameManager.wave, 0)
+	var wave_col: Color = PixelArt.C["Z"]
+	if not GameManager.endless:
+		wave_txt = "WAVE %d/%d" % [maxi(GameManager.wave, 0), GameManager.final_wave]
+		if GameManager.wave >= GameManager.final_wave:
+			wave_txt = "FINAL WAVE"
+			wave_col = PixelArt.C["i"] if int(_t * 3.0) % 2 == 0 else PixelArt.C["y"]
+	PixelArt.draw_text_outlined(self, Vector2(6, 4), wave_txt, wave_col)
 	var arena = GameManager.arena
 	var phase_txt := ""
 	var phase_col := PixelArt.C["W"]
@@ -222,6 +229,9 @@ func _draw_top_bar() -> void:
 		"gameover":
 			phase_txt = "THE SILO FELL"
 			phase_col = PixelArt.C["r"]
+		"victory":
+			phase_txt = "THE SILO IS SAFE!"
+			phase_col = PixelArt.C["y"]
 	PixelArt.draw_text(self, Vector2(52, 4), phase_txt, phase_col)
 	# silo bar
 	var frac := _silo_frac()
@@ -390,9 +400,15 @@ func _draw_boss_bar() -> void:
 	_panel(Rect2(Vector2(212, 15) + sh, Vector2(216, 17)), Color(K, 0.82), PixelArt.C["R"])
 	draw_texture(PixelArt.tex("icon_skull"), Vector2(216, 17) + sh)
 	draw_texture(PixelArt.tex("icon_skull"), Vector2(417, 17) + sh)
-	PixelArt.draw_text_centered(self, Vector2(320, 17) + sh, "RAT-OGRE BRUISER", PixelArt.C["r"], true)
+	var gouda: bool = b.kind == "gouda"
+	PixelArt.draw_text_centered(self, Vector2(320, 17) + sh, "THE GREAT HORNED GOUDA" if gouda else "RAT-OGRE BRUISER",
+		PixelArt.C["y"] if gouda else PixelArt.C["r"], true)
 	_fancy_bar("boss", Rect2(Vector2(222, 26) + sh, Vector2(196, 3)), frac,
 		PixelArt.C["r"] if int(_t * 3.0) % 4 != 0 or frac > 0.3 else PixelArt.C["I"], 14)
+	if gouda:
+		# notches where it gets angrier (two thirds and one third of its health)
+		for third in [1.0 / 3.0, 2.0 / 3.0]:
+			draw_rect(Rect2(Vector2(222.0 + roundf(196.0 * third), 25) + sh, Vector2(1, 5)), Color(1, 1, 1, 0.7))
 
 
 func _draw_phase_hint() -> void:

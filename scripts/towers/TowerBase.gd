@@ -30,6 +30,9 @@ const DROP_TIME := 0.3
 const DROP_HEIGHT := 46.0
 const UPGRADE_TIME := 0.6
 const RAINBOW_AMOUNT := 0.28  # Sugar Rush shader shimmer (kept low so the art stays readable)
+## Rank look (the owner asked for upgraded towers to be obviously different): a glowing ring on the ground,
+## a pennant on a pole and coloured pips. Level 2 is silver-blue, level 3 is gold and red. Level 1 has none.
+const RANK_MOTES := [["w", "a"], ["w", "a"], ["y", "I"]]
 var head: Node2D = null       # brains draw here; carries build/upgrade/overdrive transforms
 var front: Node2D = null      # drawn over the head: front sprinkles, level pips, bars
 var _build_t := 0.0
@@ -332,6 +335,8 @@ func _physics_process(delta: float) -> void:
 		_crate_key = ck if not building else -1
 		visual.queue_redraw()
 	var fk := level * 100000 + int(hp) * 2 + (1 if building else 0)
+	if level >= 2:
+		fk += (int(anim_t * 6.0) % 6 + 1) * 1000000     # the pennant flaps
 	if od or fk != _front_key:
 		_front_key = fk
 		front.queue_redraw()
@@ -371,6 +376,11 @@ func _tick_fx(delta: float) -> void:
 		fx.particle(global_position + Vector2(randf_range(-9, 9), -6),
 			Vector2(randf_range(-14, 14), randf_range(-60, -35)), 0.6,
 			[PixelArt.C["r"], PixelArt.C["y"], PixelArt.C["u"], PixelArt.C["p"], PixelArt.C["w"]][randi() % 5], 1.0, 90.0, 0.8)
+	# upgraded towers twinkle: cool motes at level 2, gold ones at level 3
+	if level >= 2 and _build_t >= BUILD_TIME and randf() < (0.02 if level == 2 else 0.06):
+		var a := randf() * TAU
+		fx.particle(global_position + Vector2(cos(a) * 15.0, 5.0 + sin(a) * 5.0), Vector2(0, randf_range(-26.0, -14.0)),
+			0.7, PixelArt.C[RANK_MOTES[level - 1][randi() % 2]], 1.0, -6.0, 1.5)
 	# heavy damage: smoke + the odd spark
 	if hp < max_hp * 0.25:
 		_smoke_t -= delta
@@ -520,6 +530,8 @@ func _draw_visual() -> void:
 	# ground shadow shrinks while the crate is still in the air
 	var sw := 12.0 * (1.0 - off / (DROP_HEIGHT * 1.6))
 	_draw_ellipse(visual, Vector2(0, 5), sw, 2.6, Color(0, 0, 0, 0.28))
+	if level >= 2 and off <= 0.5:
+		_draw_rank_ring(visual)
 	if is_overdrive():
 		_draw_sprinkles(visual, false)
 	if not brain.draws_base():
@@ -557,14 +569,18 @@ func _draw_front() -> void:
 		_draw_sprinkles(front, true)
 	if _build_t < BUILD_TIME:
 		return
-	# level pips: little gold diamonds under the crate
+	# level pips: little diamonds under the crate (silver from level 2, gold at level 3)
 	var n := level
 	var x0 := -(n - 1) * 2.5
+	var pip_dark: Color = PixelArt.C["Y"] if level >= 3 else (PixelArt.C["g"] if level == 2 else PixelArt.C["Y"])
+	var pip_lit: Color = PixelArt.C["y"] if level >= 3 else (PixelArt.C["w"] if level == 2 else PixelArt.C["y"])
 	for i in n:
 		var p := Vector2(roundf(x0 + i * 5.0), 8.0)
-		front.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), PixelArt.C["Y"])
-		front.draw_rect(Rect2(p + Vector2(-1, 0), Vector2(3, 1)), PixelArt.C["Y"])
-		front.draw_rect(Rect2(p, Vector2(1, 1)), PixelArt.C["y"])
+		front.draw_rect(Rect2(p + Vector2(0, -1), Vector2(1, 3)), pip_dark)
+		front.draw_rect(Rect2(p + Vector2(-1, 0), Vector2(3, 1)), pip_dark)
+		front.draw_rect(Rect2(p, Vector2(1, 1)), pip_lit)
+	if level >= 2:
+		_draw_pennant(front)
 	if hp < max_hp:
 		var frac := hp / max_hp
 		var col := PixelArt.C["Z"]
@@ -576,6 +592,62 @@ func _draw_front() -> void:
 	if is_overdrive():
 		var left := overcharge_timer.time_left / maxf(overcharge_timer.wait_time, 0.01)
 		PixelArt.draw_bar(front, Rect2(-8, 13, 16, 1), left, PixelArt.C["p"], PixelArt.C["k"], false)
+
+
+## Level 2 and 3: a dashed (silver-blue) or double (gold) ring on the ground around the crate.
+func _draw_rank_ring(ci: Node2D) -> void:
+	var gold := level >= 3
+	var col: Color = PixelArt.C["I"] if gold else PixelArt.C["a"]
+	var dim: Color = PixelArt.C["Y"] if gold else PixelArt.C["A"]
+	var n := 44
+	for i in n:
+		var a := TAU * i / n
+		var p := Vector2(roundf(cos(a) * 16.0), roundf(5.0 + sin(a) * 6.0))
+		if gold or i % 3 != 0:
+			ci.draw_rect(Rect2(p, Vector2(1, 1)), col)
+		if gold:
+			ci.draw_rect(Rect2(Vector2(roundf(cos(a) * 14.0), roundf(5.0 + sin(a) * 4.6)), Vector2(1, 1)), dim)
+		elif i % 6 == 0:
+			ci.draw_rect(Rect2(p + Vector2(0, 1), Vector2(1, 1)), dim)
+
+
+## Level 2 and 3: a pennant flapping on a pole at the crate's back corner. Silver-blue with a chevron at
+## level 2, gold and red with a star at level 3, so a glance shows which towers have been upgraded.
+func _draw_pennant(ci: Node2D) -> void:
+	var gold := level >= 3
+	var field: Color = PixelArt.C["r"] if gold else PixelArt.C["A"]
+	var field_hi: Color = PixelArt.C["i"] if gold else PixelArt.C["a"]
+	var mark: Color = PixelArt.C["y"] if gold else PixelArt.C["w"]
+	var pole: Color = PixelArt.C["y"] if gold else PixelArt.C["W"]
+	var ink: Color = PixelArt.C["k"]
+	var px := 11.0          # pole x (the crate's right edge)
+	var top := -21.0
+	# pole with a dark edge and a bright finial
+	ci.draw_rect(Rect2(px - 1.0, top - 1.0, 3, 20), ink)
+	ci.draw_rect(Rect2(px, top, 1, 18), pole)
+	ci.draw_rect(Rect2(px - 1.0, top - 2.0, 3, 2), ink)
+	ci.draw_rect(Rect2(px, top - 1.0, 1, 1), PixelArt.C["y"])
+	# the flag: 7 columns that ripple, a swallow-tail at the end
+	var phase := anim_t * 6.0
+	for c in 7:
+		var w := roundf(sin(phase - c * 0.85) * (0.3 + c * 0.17))
+		var h := 6 if c < 5 else 4
+		var x := px + 1.0 + c
+		var y := top + 1.0 + w
+		ci.draw_rect(Rect2(x, y - 1.0, 1, h + 2), ink)
+		ci.draw_rect(Rect2(x, y, 1, h), field)
+		ci.draw_rect(Rect2(x, y, 1, 1), field_hi)
+		# the mark: a chevron (level 2) or a star (level 3), riding the same ripple
+		if gold:
+			if c == 2 or c == 4:
+				ci.draw_rect(Rect2(x, y + 2.0, 1, 1), mark)
+			elif c == 3:
+				ci.draw_rect(Rect2(x, y + 1.0, 1, 3), mark)
+		else:
+			if c == 2 or c == 4:
+				ci.draw_rect(Rect2(x, y + 2.0, 1, 1), mark)
+			elif c == 3:
+				ci.draw_rect(Rect2(x, y + 3.0, 1, 1), mark)
 
 
 ## Orbiting candy sprinkles; back half drawn behind the tower, front half in front.

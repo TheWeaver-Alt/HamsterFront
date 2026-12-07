@@ -44,7 +44,12 @@ func _draw_mech() -> void:
 	var xf := _base_xf(off, rot)
 	draw_set_transform_matrix(xf)
 	var tint := Color.WHITE if not downed else Color(0.62, 0.58, 0.68)
+	var plant: float = mech.weapon.plant_amount() if not downed else 0.0
+	if plant > 0.0:
+		bob += plant          # dug in: the hull settles a pixel lower
 	draw_texture(PixelArt.tex("tank_treads_%d" % tread), Vector2(-19, -9), tint)
+	if plant > 0.0:
+		_draw_stabilizers(plant)
 	# the pilot, centred over the rear hatch (tumbles when spinning out)
 	var head_rot := spin * 0.75 if mech.wheel.is_spinning() else 0.0
 	var hs := Vector2(1.0 + (_head - 1.0) * 0.9, 1.0 - (_head - 1.0) * 0.5)
@@ -64,3 +69,29 @@ func _draw_mech() -> void:
 		PixelArt.draw_disk(self, Vector2(-13, -23 + bob), 4.0, Color(1, 1, 1, 0.35))
 	if downed or mech.wheel.is_spinning():
 		_dizzy_stars(Vector2(-4, -32 + bob))
+
+
+## Siege mode: four steel struts swing out from the treads and the feet bite into the ground. `plant` is 0..1.
+func _draw_stabilizers(plant: float) -> void:
+	var reach := roundf(plant * 4.0)          # how far the struts have swung outward
+	var drop := roundf(plant * 2.0)           # and how far the feet have dropped
+	var steel: Color = PixelArt.C["g"]
+	var shine: Color = PixelArt.C["W"]
+	var dark: Color = PixelArt.C["G"]
+	var ink: Color = PixelArt.C["k"]
+	for sx in [-1.0, 1.0]:
+		var side: float = sx
+		var base_x := 19.0 * side
+		for row in [-7.0, -2.0]:
+			var y: float = row
+			# strut
+			var x0 := base_x if side > 0.0 else base_x - reach
+			draw_rect(Rect2(x0 - 0.0, y - 1.0, reach + 1.0, 3), ink)
+			draw_rect(Rect2(x0, y, reach + 1.0, 1), steel)
+			draw_rect(Rect2(x0, y, reach + 1.0, 1), shine if plant >= 1.0 else steel)
+			# foot: a flat plate with a spike under it
+			var fx := (base_x + side * reach) - (1.0 if side > 0.0 else 2.0)
+			draw_rect(Rect2(fx, y - 1.0, 3, 3 + drop), ink)
+			draw_rect(Rect2(fx + 1.0, y, 1, 1 + drop), dark)
+			draw_rect(Rect2(fx, y + drop, 3, 1), steel)
+

@@ -80,7 +80,7 @@ var cards: Array = [
 		"desc": "WHEEL COOLS 60% FASTER. VENTING HEALS 10 HP.",
 		"mods": {"mul": {"heat_decay": 1.6}, "add": {"vent_heal": 10}}},
 	{"id": "jetpack", "tier": "mod", "name": "SODA-BOTTLE JETPACK", "weight": 11, "max": 1, "not_chassis": ["drone"],
-		"desc": "SPRINT INTO A CLIFF (OR PRESS JUMP) TO ROCKET UP OR DOWN IT.",
+		"desc": "SPRINT INTO A CLIFF (OR PRESS JUMP) TO ROCKET UP OR DOWN IT. RECHARGES IN 4 SECONDS.",
 		"mods": {"flags": ["jetpack"]}},
 	{"id": "bubble_wrap", "tier": "mod", "name": "BUBBLE WRAP ARMOR", "weight": 8, "max": 3,
 		"desc": "TAKE 20% LESS DAMAGE. POP POP.",

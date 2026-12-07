@@ -35,9 +35,9 @@ func _fire_shotgun() -> void:
 	var arena = _arena()
 	if arena == null:
 		return
-	cooldown = 0.62 / mech.fire_rate_mult()
+	cooldown = 0.54 / mech.fire_rate_mult()
 	var n: int = 6 + mech.stats.gi("extra_projectiles")
-	var dmg: float = 5.5 * mech.damage_mult()
+	var dmg: float = 7.0 * mech.damage_mult()
 	var pierce: int = mech.stats.gi("pierce")
 	var mp := muzzle_pos()
 	for i in n:
@@ -61,12 +61,12 @@ func _punch() -> void:
 	var arena = _arena()
 	if arena == null:
 		return
-	alt_cd = 0.75
+	alt_cd = 0.6
 	punch_t = PUNCH_TIME
 	mech.visual.kick(Vector2(0.16, -0.1))
 	var size: float = mech.stats.g("alt_size_mult")
-	var reach := 26.0 * size
-	var dmg: float = 30.0 * mech.stats.g("alt_damage_mult") * mech.damage_mult()
+	var reach := 30.0 * size
+	var dmg: float = 42.0 * mech.stats.g("alt_damage_mult") * mech.damage_mult()
 	var origin := global_position
 	var hit_any := false
 	for e in arena.enemies_in_radius(origin, reach + 12.0):

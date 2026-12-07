@@ -17,6 +17,9 @@ const KINDS := {
 		"brain": "Roomba", "mass": 6.0},
 	"ogre": {"hp": 760.0, "speed": 22.0, "radius": 12.0, "bite": 30.0, "bite_rate": 1.6, "seeds": 50,
 		"brain": "Ogre", "mass": 12.0, "boss": true},
+	# the final boss (wave GameManager.final_wave): the Great Horned Gouda
+	"gouda": {"hp": 2600.0, "speed": 22.0, "radius": 17.0, "bite": 40.0, "bite_rate": 1.8, "seeds": 120,
+		"brain": "Gouda", "mass": 30.0, "boss": true},
 }
 
 const SILO_BARKS := ["For the Great Horned Gouda! Munch-gnaw!", "Gnaw-gnaw! Seeds-seeds!", "Silo-silo is OURS!"]

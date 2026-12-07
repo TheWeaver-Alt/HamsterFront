@@ -31,7 +31,7 @@ func show_bark(t, text: String, s: String, fixed_pos: Vector2 = Vector2.ZERO) ->
 	target = t
 	style = s
 	_fixed_pos = fixed_pos
-	_lines = _wrap(text.to_upper())
+	_lines = _wrap(Lang.t(text).to_upper())
 	_total_chars = 0
 	for l in _lines:
 		_total_chars += l.length()
@@ -128,7 +128,7 @@ func _draw() -> void:
 	var fade := out_t
 	var widest := 0
 	for l in _lines:
-		widest = maxi(widest, PixelArt.text_width(l))
+		widest = maxi(widest, PixelArt.text_width_raw(l))
 	var w := widest + 8
 	var h := _lines.size() * 7 + 5
 	var s := 0.35 + 0.65 * _back(_pop)
@@ -200,14 +200,14 @@ func _draw() -> void:
 			break
 		var part := l.substr(0, mini(remaining, l.length()))
 		remaining -= l.length()
-		var lw := PixelArt.text_width(l) - 1
+		var lw := PixelArt.text_width_raw(l) - 1
 		var x := r.position.x + roundf((w - lw) / 2.0)
 		var jitter := Vector2.ZERO
 		if (style == "rat" or style == "boss") and randf() < 0.15:
 			jitter = Vector2(randi_range(-1, 0), 0)
-		PixelArt.draw_text(self, Vector2(x, y) + jitter, part, ink)
+		PixelArt.draw_text_raw(self, Vector2(x, y) + jitter, part, ink)
 		# blinking caret while typing
 		if remaining < 0 and int(age * 8.0) % 2 == 0 and _shown < float(_total_chars):
-			draw_rect(Rect2(x + PixelArt.text_width(part), y + 4, 2, 1), ink)
+			draw_rect(Rect2(x + PixelArt.text_width_raw(part), y + 4, 2, 1), ink)
 		y += 7
 	draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)

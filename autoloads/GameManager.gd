@@ -7,6 +7,7 @@ signal wave_changed(wave: int)
 signal phase_changed(phase: String)
 signal announce(text: String, sub: String, color: Color)
 signal game_over_triggered
+signal victory_triggered
 signal silo_upgraded(level: int)
 
 const TILE := 16
@@ -45,7 +46,7 @@ var num_players: int = 1
 var player_devices: Array = ["kbm", "pad0"]
 var player_chassis: Array = ["brawler", "wheeler"]   # one Chassis id per pilot slot
 ## Learning Mode level per player slot: 0 off, 1 counting (age 4-6), 2 add/sub to 10 (age 6),
-## 3 add/sub to 20 (age 7-8). Gates card activation + tower upgrades behind a MathQuiz.
+## 3 add/sub to 20 (age 7-8). Gates the vending machine's card picks behind a MathQuiz (upgrades are free of puzzles).
 var learning_levels: Array = [0, 0]
 ## "kid" (tougher Silo, slower/weaker rats, more seeds) or "normal".
 var difficulty: String = "normal"
@@ -58,7 +59,11 @@ var silo_max_hp: float = 1500.0
 var seeds: int = 0                   # what the Silo's store holds: the universal currency
 var silo_level: int = 1
 var silo_capacity: int = 150
-var phase: String = "title"          # title | build | wave | draft | gameover
+var phase: String = "title"          # title | build | wave | draft | gameover | victory
+## The run ends at this wave: the Great Horned Gouda is the last wave's boss, and beating it wins the game.
+## A won run can be played on ("keep playing"): `endless` then turns the ending off. Tests shorten `final_wave`.
+var final_wave: int = 20          # the owner moved it from wave 10 (2026-11-07): the normal waves were well balanced
+var endless: bool = false
 var run_active: bool = false
 var kills: int = 0
 var seeds_banked_total: int = 0
@@ -137,13 +142,14 @@ func new_run() -> void:
 	gstats = _make_gstats()
 	players.clear()
 	run_active = true
+	endless = false
 	set_phase("build")
 	seeds_changed.emit(seeds)
 	silo_changed.emit(silo_hp, silo_max_hp)
 
 
 func _process(delta: float) -> void:
-	if run_active and phase != "draft" and phase != "gameover" and not get_tree().paused:
+	if run_active and phase != "draft" and phase != "gameover" and phase != "victory" and not get_tree().paused:
 		run_time += delta
 
 
@@ -257,6 +263,20 @@ func damage_silo(amount: float) -> void:
 func heal_silo(amount: float) -> void:
 	silo_hp = minf(silo_max_hp, silo_hp + amount)
 	silo_changed.emit(silo_hp, silo_max_hp)
+
+
+## True for the last wave of a run (never once the player has chosen to keep playing).
+func is_final_wave(n: int) -> bool:
+	return not endless and n == final_wave
+
+
+## The Great Horned Gouda has fallen: the run is won.
+func trigger_victory() -> void:
+	if phase == "gameover" or phase == "victory":
+		return
+	run_active = false
+	set_phase("victory")
+	victory_triggered.emit()
 
 
 func trigger_game_over() -> void:

@@ -15,6 +15,7 @@ boot_splash/show_image=false
 
 [autoload]
 
+Lang="*res://autoloads/Lang.gd"
 PixelArt="*res://autoloads/PixelArt.gd"
 Sfx="*res://autoloads/Sfx.gd"
 Music="*res://autoloads/Music.gd"

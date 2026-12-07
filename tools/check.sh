@@ -3,7 +3,7 @@
 # --no-shots --no-mash), then run the bot playtest (tools/SmokeTest.tscn).
 # Fails when Godot exits non-zero, a question fails validation, the playtest never prints its DONE line,
 # or any log has an ERROR.
-# Usage: bash tools/check.sh [smoke args...]   (default: --waves=5 --speed=4 --spawn-all --lob-free --stuck --economy --cards --shop)
+# Usage: bash tools/check.sh [smoke args...]   (default: --waves=5 --speed=4 --spawn-all --lob-free --stuck --economy --cards --shop --music --lang)
 # Set GODOT to the Godot 4 binary when it isn't on PATH as godot, godot4 or Godot_v4*.
 set -u
 cd "$(dirname "$0")/.."
@@ -27,7 +27,7 @@ if [ -z "$GODOT_BIN" ]; then
 fi
 roster_run=0
 if [ $# -eq 0 ]; then
-	set -- --waves=5 --speed=4 --spawn-all --lob-free --stuck --economy --cards --shop
+	set -- --waves=5 --speed=4 --spawn-all --lob-free --stuck --economy --cards --shop --music --lang
 	roster_run=1
 fi
 log=$(mktemp)
@@ -70,5 +70,9 @@ run_smoke "$@"
 # the other two mechs, so the tank's shells and stomp and the drone's flight, bombs and gust all get played
 if [ $roster_run -eq 1 ]; then
 	run_smoke --waves=3 --speed=4 --spawn-all --chassis=tank,drone --mechs
+	# the final boss: its moves, phases and death driven directly, then the victory screen and "keep playing"
+	run_smoke --waves=1 --speed=4 --boss
+	# and a whole short game: the bots play three waves (the third is the final one, with the Great Horned Gouda)
+	run_smoke --waves=3 --speed=4 --kid --final-wave=3
 fi
 echo "check: PASS"

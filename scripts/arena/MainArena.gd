@@ -36,6 +36,7 @@ var pad_towers: Dictionary = {}
 var silo_node = null   # Silo.gd (StaticBody2D)
 var build_timer := 0.0
 var boss = null
+var boss_log: Dictionary = {}     # the Gouda's brain counts what it does here (tools/SmokeTest.gd --boss reads it)
 var hallucination: CanvasLayer = null
 var math_quiz = null      # Learning Mode quiz (scripts/ui/MathQuiz.gd), drawn above the card draft
 
@@ -71,6 +72,7 @@ func _ready() -> void:
 	tether.draw.connect(_draw_tether)
 	burrow_fx.draw.connect(_draw_burrows)
 	GameManager.game_over_triggered.connect(_on_game_over)
+	GameManager.victory_triggered.connect(_on_victory)
 	GameManager.silo_changed.connect(_on_silo_changed)
 	draft_ui.finished.connect(_on_draft_finished)
 	build_timer = FIRST_BUILD_TIME
@@ -275,8 +277,8 @@ func spawn_rat(kind: String, pos: Vector2, hp_mult: float = 1.0, spd_mult: float
 	r.spawn_t = 0.5   # long enough to see the crawl-out animation
 	world.add_child(r)
 	register_enemy(r)
-	if r.is_boss:
-		boss = r
+	if r.is_boss and (boss == null or not is_instance_valid(boss) or boss.kind != "gouda"):
+		boss = r        # the Great Horned Gouda keeps the HUD's boss bar when an ogre walks with it
 	return r
 
 
@@ -411,14 +413,7 @@ func try_upgrade(player, t) -> bool:
 		Sfx.play("deny")
 		fx.float_text(t.global_position + Vector2(0, -16), "NEED %d SEEDS" % cost, PixelArt.C["r"], 0.9, 8.0)
 		return false
-	# Learning Mode: solve a puzzle to activate the upgrade (time freezes meanwhile)
-	var info: Dictionary = GameManager.TOWER_INFO[t.kind]
-	if not await _solve_gate(player, "UPGRADE %s TO LV%d" % [info["short"], t.level + 1]):
-		return false
-	if GameManager.learning_level(player) > 0:
-		if not is_instance_valid(t) or not t.alive or t.level >= GameManager.MAX_TOWER_LEVEL:
-			return false
-		cost = GameManager.tower_cost(t.kind, t.level + 1)
+	# upgrades never ask a Learning Mode puzzle: only the vending machine's cards do (the owner, 2026-11-05)
 	if not GameManager.spend(cost):
 		Sfx.play("deny")
 		return false
@@ -427,29 +422,8 @@ func try_upgrade(player, t) -> bool:
 	return true
 
 
-## Learning Mode gate: freezes time until this player solves a puzzle. Returns false when another
-## quiz or the pause menu is already up. Without Learning Mode it returns true at once.
-func _solve_gate(player, reason: String) -> bool:
-	var lvl := GameManager.learning_level(player)
-	if lvl <= 0 or math_quiz == null:
-		return true
-	if math_quiz.active or get_tree().paused:
-		return false
-	get_tree().paused = true
-	math_quiz.ask(player, lvl, reason)
-	while true:
-		var res: Array = await math_quiz.solved
-		if res.size() > 0 and res[0] == player:
-			break
-	if GameManager.phase != "gameover" and not pause_menu.visible:
-		get_tree().paused = false
-	if is_instance_valid(player):
-		player.input.consume()
-	return true
-
-
 ## Spends seeds to raise the Silo's store capacity (ADR-0002).
-func try_upgrade_silo(player) -> bool:
+func try_upgrade_silo(_player) -> bool:
 	if GameManager.silo_maxed():
 		Sfx.play("deny", 1.0, -6.0)
 		return false
@@ -457,8 +431,6 @@ func try_upgrade_silo(player) -> bool:
 	if not GameManager.can_afford(cost):
 		Sfx.play("deny")
 		fx.float_text(ArenaMap.SILO_CENTER + Vector2(0, -48), "NEED %d SEEDS" % cost, PixelArt.C["r"], 0.9, 8.0)
-		return false
-	if not await _solve_gate(player, "UPGRADE SILO TO LV%d" % (GameManager.silo_level + 1)):
 		return false
 	var before := GameManager.silo_capacity
 	if GameManager.phase == "gameover" or not GameManager.upgrade_silo():
@@ -597,7 +569,10 @@ func _start_wave() -> void:
 	var sub := "THE UNDER-SCURRIERS ATTACK"
 	if GameManager.wave % 5 == 0:
 		sub = "SOMETHING BIG IS COMING..."
-	GameManager.say("WAVE %d" % GameManager.wave, sub, Color8(170, 255, 100))
+	if GameManager.is_final_wave(GameManager.wave):
+		GameManager.say("FINAL WAVE!", "THE GREAT HORNED GOUDA COMES", Color8(255, 150, 60))
+	else:
+		GameManager.say("WAVE %d" % GameManager.wave, sub, Color8(170, 255, 100))
 
 
 func _wave_cleared() -> void:
@@ -606,7 +581,7 @@ func _wave_cleared() -> void:
 	var got := GameManager.add_seeds(bonus)
 	var bonus_text := "+%d WAVE BONUS" % got
 	if got < bonus:
-		bonus_text += " (SILO FULL)"
+		bonus_text = "+%d WAVE BONUS (SILO FULL)" % got
 	fx.float_text(ArenaMap.SILO_CENTER + Vector2(0, -48), bonus_text, PixelArt.C["y"], 1.6, 18.0)
 	GameManager.say("WAVE %d CLEARED!" % GameManager.wave, "THE VENDING MACHINE APPROACHES", Color8(255, 214, 64))
 	var repair := GameManager.gstats.g("tower_wave_repair", 0.0)
@@ -644,6 +619,8 @@ func _on_draft_finished() -> void:
 	var nb: int = spawner.open_burrows(next)
 	if nb > spawner.open_burrows(GameManager.wave):
 		GameManager.say("NEW BURROW DUG!", "WATCH THE EDGES OF THE YARD", Color8(170, 255, 100))
+	elif GameManager.is_final_wave(next):
+		GameManager.say("FINAL WAVE NEXT!", "THE GREAT HORNED GOUDA COMES", Color8(255, 150, 60))
 	else:
 		GameManager.say("BUILD PHASE", "WAVE %d INCOMING" % next, Color8(255, 214, 64))
 
@@ -756,6 +733,59 @@ func toggle_pause() -> void:
 	if p:
 		pause_menu.open()
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if p or not _has_kbm_player() else Input.MOUSE_MODE_HIDDEN
+
+
+## Called by the Gouda's brain the moment it dies: the run is won.
+func on_final_boss_defeated() -> void:
+	GameManager.trigger_victory()
+
+
+## The victory sequence: the clan scatters (every rat left dies in a cascade), a moment of slow motion and cheer,
+## then the victory screen offers to play again, keep playing (endless waves) or go to the title.
+func _on_victory() -> void:
+	spawner.active = false
+	spawner.groups.clear()
+	Sfx.play("wave_clear")
+	Engine.time_scale = 0.5
+	for e in enemies.duplicate():
+		if is_instance_valid(e) and e.alive:
+			e.stun_t = 5.0
+	var cascade := 0
+	for e in enemies.duplicate():
+		if is_instance_valid(e) and e.alive:
+			cascade += 1
+			# a WeakRef, not the rat: it may be gone before its turn comes
+			var rat_ref: WeakRef = weakref(e)
+			get_tree().create_timer(0.25 + 0.04 * float(cascade), true, false, true).timeout.connect(
+				func():
+					var r = rat_ref.get_ref()
+					if r != null and r.alive:
+						r.die({"quiet": true}))
+	for p in GameManager.players:
+		if is_instance_valid(p):
+			p.heal(p.max_hp())
+			if p.downed:
+				p._revive(1.0, null)
+	await get_tree().create_timer(1.0, true, false, true).timeout
+	Engine.time_scale = 1.0
+	await get_tree().create_timer(2.4, true, false, true).timeout
+	if GameManager.phase != "victory":
+		return
+	get_tree().paused = true
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	game_over_ui.open(true)
+
+
+## "Keep playing" on the victory screen: the ending is switched off and the game goes on as after any cleared wave.
+func continue_after_victory() -> void:
+	game_over_ui.visible = false
+	get_tree().paused = false
+	GameManager.endless = true
+	GameManager.run_active = true
+	GameManager.set_phase("wave")
+	Input.mouse_mode = Input.MOUSE_MODE_HIDDEN if _has_kbm_player() else Input.MOUSE_MODE_VISIBLE
+	_clear_pending = true
+	_wave_cleared()
 
 
 func _on_game_over() -> void:

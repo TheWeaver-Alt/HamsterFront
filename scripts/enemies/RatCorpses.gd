@@ -80,6 +80,11 @@ func add_corpse(data: Dictionary) -> void:
 			c.life = 3.0
 			c.vel = Vector2.ZERO
 			_add_ghost(c.pos + Vector2(-c.facing * 10.0, -6), "rat_sq_ghost", 2.0, 1.0)
+		"gouda":
+			# the wheel cracks and shakes for a second, then bursts into chunks that bounce and settle
+			c.life = 6.0
+			c.vel = Vector2.ZERO
+			c.extra = {"chunks": []}
 		_:
 			c.life = 1.2
 	corpses.append(c)
@@ -164,6 +169,51 @@ func _tick(c: Corpse, delta: float) -> void:
 					arena.fx.ring(c.pos + Vector2(-c.facing * 14.0, 0), 22.0, PixelArt.C["T"], 0.3)
 				JuiceManager.add_trauma(0.3)
 				Sfx.play("punch", 0.45, -2.0)
+		"gouda":
+			if c.stage == 0 and c.t >= 1.3:
+				c.stage = 1
+				_gouda_burst(c)
+			elif c.stage == 0 and arena != null and is_instance_valid(arena) and randf() < 0.3:
+				# cracks of cheese crumbs shake loose while it wobbles
+				arena.fx.particle(c.pos + Vector2(randf_range(-22, 22), randf_range(-34, -4)), Vector2(randf_range(-20, 20), -20),
+					0.5, PixelArt.C["y"] if randf() < 0.7 else PixelArt.C["r"], 1.0, 160.0, 1.0)
+			if c.stage == 1:
+				for ch in c.extra["chunks"]:
+					if ch["rest"]:
+						continue
+					ch["vz"] = float(ch["vz"]) - 420.0 * delta
+					ch["z"] = float(ch["z"]) + float(ch["vz"]) * delta
+					ch["p"] = (ch["p"] as Vector2) + (ch["v"] as Vector2) * delta
+					ch["rot"] = float(ch["rot"]) + float(ch["vr"]) * delta
+					if float(ch["z"]) <= 0.0:
+						ch["z"] = 0.0
+						if absf(float(ch["vz"])) > 40.0:
+							ch["vz"] = -float(ch["vz"]) * 0.4
+							ch["v"] = (ch["v"] as Vector2) * 0.5
+							ch["vr"] = float(ch["vr"]) * 0.5
+						else:
+							ch["rest"] = true
+							ch["rot"] = roundf(float(ch["rot"]) / (PI * 0.5)) * PI * 0.5
+
+
+## The Gouda bursts: chunks of wheel fly out, bounce and settle, with a shower of cheese crumbs.
+func _gouda_burst(c: Corpse) -> void:
+	var arena = GameManager.arena
+	var chunks: Array = c.extra["chunks"]
+	for i in 16:
+		var ang := randf() * TAU
+		chunks.append({"p": c.pos + Vector2(randf_range(-18, 18), randf_range(-6, 6)), "z": randf_range(8.0, 40.0),
+			"v": Vector2.from_angle(ang) * randf_range(25.0, 95.0), "vz": randf_range(90.0, 210.0),
+			"rot": randf() * TAU, "vr": randf_range(-10.0, 10.0), "rest": false, "i": i % 4})
+	if arena != null and is_instance_valid(arena):
+		var p := c.pos + Vector2(0, -22)
+		arena.fx.explosion(p, 44.0, "fire")
+		arena.fx.ring(p, 56.0, PixelArt.C["y"], 0.5)
+		arena.fx.burst(p, 36, [PixelArt.C["y"], PixelArt.C["Y"], PixelArt.C["w"], PixelArt.C["r"]], 70, 240, 0.5, 1.2, 2.0, 200.0)
+		arena.hazards.add("scorch", c.pos, 24.0, 20.0)
+	JuiceManager.add_trauma(0.9)
+	JuiceManager.screen_flash(Color(1.0, 0.95, 0.6, 0.5), 0.25)
+	Sfx.play("explosion", 0.45)
 
 
 func _roomba_boom(c: Corpse) -> void:
@@ -258,6 +308,28 @@ func _draw() -> void:
 				draw_set_transform(c.pos.round() + Vector2(0, 3), 0.0, Vector2(c.facing, 1))
 				draw_texture(tex, -(sz / 2.0).round(), Color(1, 1, 1, a5))
 				draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+			"gouda":
+				var a6 := _fade(c, 1.5)
+				if c.stage == 0:
+					# swelling, shaking, flashing white towards the burst
+					var u := clampf(c.t / 1.3, 0.0, 1.0)
+					var jit := Vector2(randi_range(-1, 1), randi_range(-1, 1)) * (1.0 + 2.0 * u)
+					var tint := Color(1, 1, 1, 1).lerp(Color(1.6, 1.4, 1.2), 0.5 + 0.5 * sin(c.t * 40.0)) if u > 0.4 else Color.WHITE
+					_shadow(c.pos, 40.0, a6)
+					var gt := PixelArt.tex("gouda_boss_dizzy")
+					var gs := gt.get_size()
+					draw_set_transform(c.pos.round() + jit, 0.0, Vector2(1.0 + 0.1 * u, 1.0 - 0.08 * u))
+					draw_texture(gt, Vector2(-roundf(gs.x / 2.0), -gs.y + 1), tint)
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+				else:
+					for ch in c.extra["chunks"]:
+						var cp: Vector2 = ch["p"]
+						var cz: float = ch["z"]
+						draw_rect(Rect2(cp.round() + Vector2(-2, 0), Vector2(5, 1)), Color(0, 0, 0, 0.22 * a6))
+						var ct := PixelArt.tex("gouda_crumb_%d" % int(ch["i"]))
+						draw_set_transform((cp - Vector2(0, cz)).round(), float(ch["rot"]), Vector2.ONE)
+						draw_texture(ct, -(ct.get_size() / 2.0).round(), Color(1, 1, 1, a6))
+					draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 			_:
 				_blit("rat_sq_0_dead_0", c.pos, c.facing, _fade(c, 0.4))
 

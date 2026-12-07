@@ -1,19 +1,22 @@
 extends Node
-## Music — procedurally composed chiptune loops, synthesized on a worker thread at startup.
-##   "title"  bouncy C-major theme for the title screen
+## Music — the title song is a recorded file; the rest are procedurally composed chiptune loops,
+## synthesized on a worker thread at startup.
+##   "title"  the menu song, assets/music/syncopated-riff.mp3 (ADR-0004), looping. If that file
+##            is missing the bouncy C-major chiptune theme takes its place.
 ##   "battle" driving A-minor theme during waves
 ##   "build"  the battle theme's calmer arrangement (no lead, softer drums) between waves
 ## The track follows the current scene / GameManager.phase automatically and ducks under
 ## the card draft, Learning Mode quizzes and the pause menu. M toggles music on/off.
+## The song is available at once; a synthesized track plays once the worker thread has made it.
 
+const TITLE_SONG := "res://assets/music/syncopated-riff.mp3"
 const RATE := 22050
 const VOLUME_DB := -13.0
 const DUCK_DB := -9.0
 const FADE_SPEED := 18.0      # dB per second
 
 var enabled := true
-var _tracks: Dictionary = {}          # name -> AudioStreamWAV
-var _ready_flag := false
+var _tracks: Dictionary = {}          # name -> AudioStream (the song, or a synthesized AudioStreamWAV)
 var _mutex := Mutex.new()
 var _players: Array = []              # two players for crossfades
 var _active := 0
@@ -31,21 +34,35 @@ func _ready() -> void:
 		_players.append(p)
 	if OS.has_feature("headless") or DisplayServer.get_name() == "headless":
 		return   # no audio to hear; skip the synthesis work in tests
-	WorkerThreadPool.add_task(_compose_all)
+	var song := load_title_song()
+	if song != null:
+		_tracks["title"] = song
+	WorkerThreadPool.add_task(_compose_all.bind(song == null))
 
 
 func toggle() -> void:
 	enabled = not enabled
 
 
+## The menu song, set to loop. Null when the file is missing or did not import, so the caller
+## can fall back to the synthesized theme. tools/SmokeTest.tscn --music checks this.
+static func load_title_song() -> AudioStreamMP3:
+	if not ResourceLoader.exists(TITLE_SONG):
+		return null
+	var song := load(TITLE_SONG) as AudioStreamMP3
+	if song != null:
+		song.loop = true
+	return song
+
+
 # ------------------------------------------------------------------ track selection
 
 func _process(delta: float) -> void:
-	if not _ready_flag:
-		return
+	if _tracks.is_empty():
+		return   # headless, or nothing is ready yet
 	var want := _wanted_track()
-	if want != _current:
-		_switch_to(want)
+	if want != _current and (want == "" or _tracks.has(want)):
+		_switch_to(want)   # a track that isn't ready yet is waited for, not skipped
 	# ducking / fades
 	var target := VOLUME_DB
 	if not enabled or want == "":
@@ -104,18 +121,18 @@ func _switch_to(track: String) -> void:
 
 # ------------------------------------------------------------------ composition
 
-func _compose_all() -> void:
-	var title := _render(_song_title())
+func _compose_all(with_title: bool) -> void:
+	var title := _render(_song_title()) if with_title else PackedFloat32Array()
 	var battle := _render(_song_battle(false))
 	var build := _render(_song_battle(true))
 	call_deferred("_on_composed", title, battle, build)
 
 
 func _on_composed(title: PackedFloat32Array, battle: PackedFloat32Array, build: PackedFloat32Array) -> void:
-	_tracks["title"] = _wav(title)
+	if title.size() > 0:
+		_tracks["title"] = _wav(title)
 	_tracks["battle"] = _wav(battle)
 	_tracks["build"] = _wav(build)
-	_ready_flag = true
 
 
 static func _freq(midi: int) -> float:

@@ -1,13 +1,18 @@
 extends Control
-## Game-over overlay: the Silo has fallen and The Great Horned Gouda rises.
-## CONTRACT: MainArena calls open() after the Silo falls (tree is paused; processes ALWAYS).
-## Confirm = try again (reload arena), back = title. Keyboard+mouse pilot can click the buttons.
+## Game-over overlay: the Silo has fallen and The Great Horned Gouda rises. Also the victory screen
+## (open(true)): the Gouda is crumbled and the Silo is safe, with the options PLAY AGAIN, KEEP PLAYING and TITLE.
+## CONTRACT: MainArena calls open() after the Silo falls, or open(true) after the Gouda falls (tree is paused;
+## processes ALWAYS). Confirm = try again (reload arena), back = title. Keyboard+mouse pilot can click the buttons.
 
 const OPTIONS := ["TRY AGAIN", "TITLE"]
+const WIN_OPTIONS := ["PLAY AGAIN", "KEEP PLAYING", "TITLE"]
 const K := Color8(26, 16, 32)
 const CHANTS := ["GOUDA-GOUDA!", "SEEDS-SEEDS! ALL OURS!", "FAT-CHEEKS LOSE-LOSE!", "PRAISE THE HORNED ONE!"]
 
 var sel := 0
+var victory := false
+var options: Array = OPTIONS
+var _confetti: Array = []
 var _t := 0.0
 var _inputs: Array = []
 var _embers: Array = []
@@ -21,7 +26,10 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 
-func open() -> void:
+func open(won: bool = false) -> void:
+	victory = won
+	options = WIN_OPTIONS if won else OPTIONS
+	_confetti.clear()
 	visible = true
 	_t = 0.0
 	sel = 0
@@ -36,7 +44,7 @@ func open() -> void:
 	for id in GameManager.owned_cards.keys():
 		cards += int(GameManager.owned_cards[id])
 	_stats = [
-		["WAVES SURVIVED", maxi(0, GameManager.wave - 1)],
+		["WAVES SURVIVED", GameManager.wave if won else maxi(0, GameManager.wave - 1)],
 		["RATS SQUASHED", GameManager.kills],
 		["SEEDS BANKED", GameManager.seeds_banked_total],
 		["CARDS TAKEN", cards],
@@ -53,15 +61,29 @@ func open() -> void:
 
 
 func _option_rect(i: int) -> Rect2:
-	return Rect2(236 + i * 92, 318, 80, 16)
+	var x0 := 320.0 - (float(options.size()) * 92.0 - 12.0) / 2.0
+	return Rect2(x0 + i * 92.0, 318, 80, 16)
 
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
 	_t += delta
+	if victory:
+		# cheese-crumb confetti raining down
+		if randf() < 0.8:
+			_confetti.append({"p": Vector2(randf_range(0, 640), -4), "v": Vector2(randf_range(-14, 14), randf_range(30, 70)),
+				"life": 6.0, "c": [PixelArt.C["y"], PixelArt.C["r"], PixelArt.C["w"], PixelArt.C["Z"], PixelArt.C["u"], PixelArt.C["p"]][randi() % 6]})
+		var j := _confetti.size() - 1
+		while j >= 0:
+			var cf: Dictionary = _confetti[j]
+			cf["life"] -= delta
+			cf["p"] += (cf["v"] as Vector2) * delta
+			if cf["life"] <= 0.0 or (cf["p"] as Vector2).y > 364.0:
+				_confetti.remove_at(j)
+			j -= 1
 	# rising warp embers
-	if randf() < 0.6:
+	if not victory and randf() < 0.6:
 		_embers.append({"p": Vector2(randf_range(0, 640), 370), "v": Vector2(randf_range(-8, 8), randf_range(-60, -25)), "life": randf_range(2.0, 5.0)})
 	var k := _embers.size() - 1
 	while k >= 0:
@@ -78,7 +100,7 @@ func _process(delta: float) -> void:
 		_lmb_prev = lmb
 		var moved := m.distance_to(_mouse_prev) > 0.5
 		_mouse_prev = m
-		for i in OPTIONS.size():
+		for i in options.size():
 			if _option_rect(i).has_point(m):
 				if moved and sel != i:
 					sel = i
@@ -90,13 +112,13 @@ func _process(delta: float) -> void:
 		for inp in _inputs:
 			inp.update(null)
 			if inp.just("left") or inp.just("up"):
-				sel = (sel + OPTIONS.size() - 1) % OPTIONS.size()
+				sel = (sel + options.size() - 1) % options.size()
 				Sfx.play("select")
 			if inp.just("right") or inp.just("down"):
-				sel = (sel + 1) % OPTIONS.size()
+				sel = (sel + 1) % options.size()
 				Sfx.play("select")
 			if inp.just("back"):
-				sel = 1
+				sel = options.size() - 1
 				_choose()
 				return
 			if inp.just("confirm") and not (inp.device == "kbm" and lmb):
@@ -108,6 +130,9 @@ func _process(delta: float) -> void:
 func _choose() -> void:
 	Sfx.play("card")
 	Engine.time_scale = 1.0
+	if victory and sel == 1:
+		GameManager.arena.continue_after_victory()
+		return
 	if sel == 0:
 		Transition.reload_scene()
 	else:
@@ -116,6 +141,9 @@ func _choose() -> void:
 
 func _draw() -> void:
 	var a := clampf(_t / 0.8, 0.0, 1.0)
+	if victory:
+		_draw_victory(a)
+		return
 	draw_rect(Rect2(0, 0, 640, 360), Color(0.03, 0.08, 0.03, 0.82 * a))
 	# warp-green god rays behind the idol
 	var center := Vector2(320, 104)
@@ -181,14 +209,62 @@ func _draw() -> void:
 			_draw_card_list(panel)
 	# buttons
 	if _t > 1.6:
-		for i in OPTIONS.size():
-			var r := _option_rect(i)
-			var on := i == sel
-			PixelArt.draw_box(self, r, PixelArt.C["Z"].darkened(0.6) if on else Color(0.06, 0.04, 0.08, 0.9), PixelArt.C["z"] if on else PixelArt.C["G"])
-			var glyph := ""
-			if not _inputs.is_empty():
-				glyph = "[%s] " % _inputs[0].glyph("confirm" if i == 0 else "back")
-			PixelArt.draw_text_centered(self, Vector2(r.get_center().x, r.position.y + 5), glyph + OPTIONS[i], PixelArt.C["w"] if on else PixelArt.C["g"], on)
+		_draw_buttons(PixelArt.C["Z"], PixelArt.C["z"])
+
+
+## The row of buttons (the glyph in front of the first one is the confirm key, in front of the last the back key).
+func _draw_buttons(fill: Color, edge: Color) -> void:
+	for i in options.size():
+		var r := _option_rect(i)
+		var on := i == sel
+		PixelArt.draw_box(self, r, fill.darkened(0.6) if on else Color(0.06, 0.04, 0.08, 0.9), edge if on else PixelArt.C["G"])
+		var glyph := ""
+		if not _inputs.is_empty() and (i == 0 or i == options.size() - 1):
+			glyph = "[%s] " % _inputs[0].glyph("confirm" if i == 0 else "back")
+		PixelArt.draw_text_centered(self, Vector2(r.get_center().x, r.position.y + 5), glyph + Lang.t(String(options[i])), PixelArt.C["w"] if on else PixelArt.C["g"], on)
+
+
+## Victory: gold rays and cheese-crumb confetti over the arena (the mechs and the crumbled wheel stay visible),
+## a big title and the run's tally.
+func _draw_victory(a: float) -> void:
+	draw_rect(Rect2(0, 0, 640, 360), Color(0.10, 0.07, 0.02, 0.62 * a))
+	var center := Vector2(320, 70)
+	for i in 12:
+		var ang := _t * 0.2 + i * TAU / 12.0
+		var pts := PackedVector2Array([center, center + Vector2.from_angle(ang - 0.07) * 460.0, center + Vector2.from_angle(ang + 0.07) * 460.0])
+		draw_colored_polygon(pts, Color(1.0, 0.85, 0.3, 0.07 * a))
+	for cf in _confetti:
+		var c: Color = cf["c"]
+		draw_rect(Rect2((cf["p"] as Vector2).round(), Vector2(2, 2)), c)
+	var ta := clampf((_t - 0.2) / 0.5, 0.0, 1.0)
+	var bob := roundf(sin(_t * 3.0) * 1.0)
+	UiText.outlined_centered(self, Vector2(320, 14 + bob), "THE SILO IS SAFE!", Color(PixelArt.C["y"], ta), 18)
+	UiText.outlined_centered(self, Vector2(320, 44), "THE GREAT HORNED GOUDA IS CRUMBLED", Color(PixelArt.C["w"], ta), 12)
+	UiText.outlined_centered(self, Vector2(320, 62), "YOU WIN, HAMSTERS!", Color(PixelArt.C["i"], ta), 12)
+	var panel := Rect2(190, 196, 260, 114)
+	if _t > 1.0:
+		PixelArt.draw_box(self, panel, Color(0.06, 0.04, 0.08, 0.92), PixelArt.C["Y"])
+		for i in _stats.size():
+			var appear := 1.0 + i * 0.3
+			if _t < appear:
+				break
+			var label: String = _stats[i][0]
+			var target: int = _stats[i][1]
+			var frac := clampf((_t - appear) / 0.6, 0.0, 1.0)
+			var v := int(roundf(target * frac))
+			var val := str(v)
+			if label == "TIME":
+				val = "%02d:%02d" % [int(v / 60), v % 60]
+			var y := panel.position.y + 6 + i * 12
+			if label == "MATH STARS":
+				draw_texture(PixelArt.tex("star"), Vector2(panel.position.x + 1, y - 2))
+			PixelArt.draw_text(self, Vector2(panel.position.x + 10, y), label, PixelArt.C["y"] if label == "MATH STARS" else PixelArt.C["W"])
+			var vw := PixelArt.text_width(val, 12)
+			PixelArt.draw_text_outlined(self, Vector2(panel.end.x - 10 - vw, y - 3), val, PixelArt.C["y"], K, 12)
+		if _t > 2.8:
+			_draw_card_list(panel)
+	if _t > 1.6:
+		_draw_buttons(PixelArt.C["Y"], PixelArt.C["y"])
 
 
 ## Rats dancing in a ring around the idol; back half drawn behind it, front half in front.

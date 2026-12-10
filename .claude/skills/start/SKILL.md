@@ -3,7 +3,7 @@ name: start
 description: Start a session on HamsterFront - read where the project stands and check the working tree before touching code. Use at the start of a session, or when picking up work another session left.
 ---
 
-<!-- project-kit 2.0.0 -->
+<!-- project-kit 2.0.1 -->
 
 # Start a session
 

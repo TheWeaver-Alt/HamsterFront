@@ -10,6 +10,13 @@ any more (Wright starts a worker for each contract), so there is nothing to remi
 call left in older settings gets silence. The state path and source folders come from
 .claude/project-kit.json. The hook never fails a turn on its own error. This file is the same in
 every project: `kit.py check` compares it with the kit's copy and `kit.py upgrade` renews it.
+
+2.0.1 leaves worktrees alone. A worktree under .claude/worktrees/ (a worker's, or a lane's) is a
+checkout of its own, so its files never count as this checkout's source: a fresh one is newer
+than any state file. And a session that works in one is never asked. The hook runs there as the
+main checkout's (a worker's on CRATE did, 2026-12-10), so its question would be about the wrong
+checkout, and the answer would end the worker's turn in place of its report. Its contract and
+Wright's review keep its own state in step.
 """
 
 import json
@@ -17,10 +24,12 @@ import os
 import sys
 from pathlib import Path
 
-KIT_HOOK = "state_sync 2.0.0"
+KIT_HOOK = "state_sync 2.0.1"
 
 SKIP_PARTS = {"node_modules", ".venv", "__pycache__", "dist", "build", ".git", ".pytest_cache"}
 SKIP_NAMES = {"settings.local.json"}
+# Where Claude Code and the desktop app put a checkout's worktrees, each a checkout of its own.
+LANES = (".claude", "worktrees")
 # Antigravity ends a normal turn with "model_stop" (its docs) or "NO_TOOL_CALL"; any other reason
 # (an error, the step limit, a cancel) stops without asking.
 AGY_NORMAL_STOPS = {"model_stop", "no_tool_call"}
@@ -46,6 +55,29 @@ def agy_continuing(data: dict) -> bool:
         return True  # unreadable: never risk asking in a loop
 
 
+def lanes_of(root: Path) -> str:
+    """The folder that holds this checkout's worktrees, as a path to compare."""
+    return os.path.normcase(os.path.abspath(root.joinpath(*LANES)))
+
+
+def within(path: str, folder: str) -> bool:
+    return path == folder or path.startswith(folder.rstrip(os.sep) + os.sep)
+
+
+def in_lane(data: dict, root: Path) -> bool:
+    """True when the session works inside one of this checkout's worktrees (2.0.1). A cwd it can't
+    read counts as not."""
+    cwd = data.get("cwd")
+    if not isinstance(cwd, str) or not cwd:
+        return False
+    try:
+        here = os.path.normcase(os.path.realpath(cwd))
+    except (OSError, ValueError):
+        return False
+    lanes = lanes_of(root)
+    return here != lanes and within(here, lanes)
+
+
 def stale_state(root: Path) -> str:
     """The reason to ask, or "" when the state is in step (or there is none to keep)."""
     try:
@@ -58,12 +90,16 @@ def stale_state(root: Path) -> str:
     state = root / state_rel
     if not state.exists():
         return ""
+    lanes = lanes_of(root)
     newest = 0.0
     for folder in manifest.get("source_dirs") or ["src", ".claude"]:
         base = root / str(folder)
         if not base.is_dir():
             continue
         for current, dirs, files in os.walk(base):
+            if within(os.path.normcase(os.path.abspath(current)), lanes):
+                dirs[:] = []  # a worktree is a checkout of its own (2.0.1)
+                continue
             dirs[:] = [d for d in dirs if d not in SKIP_PARTS]
             for name in files:
                 if name not in SKIP_NAMES:
@@ -100,7 +136,8 @@ def main() -> int:
         return 0
 
     try:
-        reason = stale_state(Path(__file__).resolve().parents[2])
+        root = Path(__file__).resolve().parents[2]
+        reason = "" if in_lane(data, root) else stale_state(root)
     except Exception:  # the hook never fails a turn
         reason = ""
     if reason:

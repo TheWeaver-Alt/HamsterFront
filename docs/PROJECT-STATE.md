@@ -90,6 +90,14 @@
 
 ## Session log
 
+### 2026-12-10 · project-kit 2.0.1: the state hook leaves worktrees alone
+
+- The owner's word ("Yes, roll out 2.0.1"), from Augmentation (`C:\agent-toolbox`) with the toolbox's kit, before Wright's worker for *Docs in step with the game* starts. The game's code is untouched.
+- Why: Wright's workers run in a worktree under `.claude/worktrees/`, where the Stop hook runs as this checkout's. 2.0.0's hook walked `.claude`, worktrees included, so a worker's fresh worktree made it ask at every stop, and the worker's one-line answer would have reached Wright in place of its report.
+- The kit's files (`kit.py upgrade C:/HamsterFront --apply`): `.claude/hooks/state_sync.py` at 2.0.1 (a worktree's files never count as this checkout's source, and a session working inside one is never asked), the four skills' kit marks and the manifest's `kit`.
+- Checks: `kit.py check C:/HamsterFront`: required 0, recommended 0, OK 37. Kit files only, so `bash tools/check.sh` was not re-run.
+- Committed on `main` at the owner's word; the push is the owner's. Next: unchanged.
+
 ### 2026-12-10 · project-kit 2.0.0: *How work runs* in place of *Coordination*
 
 - The owner's word to move HamsterFront to project-kit 2.0.0 (2026-12-09, then 2026-12-10 for the rules). Done from Augmentation (`C:\agent-toolbox`) with the toolbox's kit; the game's code is untouched.

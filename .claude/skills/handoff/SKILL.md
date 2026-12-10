@@ -3,7 +3,7 @@ name: handoff
 description: End a session on HamsterFront - run the checks, then record what changed, the real results, open issues and the next step in docs/PROJECT-STATE.md. Use at the end of meaningful work, or when the Stop hook says the state is behind.
 ---
 
-<!-- project-kit 2.0.0 -->
+<!-- project-kit 2.0.1 -->
 
 # Hand off
 

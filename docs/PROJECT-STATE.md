@@ -62,7 +62,7 @@
 - Smoke runs end with `WARNING: 4 ObjectDB instances were leaked at exit`.
 - Only the Windows export has been built (2026-11-05, Godot 4.7.2 release templates). It was started for 7 seconds and left running, but nobody has played the build. Linux and macOS haven't been built.
 - The menu song ([ADR-0004](adr/0004-menu-song-is-a-recorded-file.md)): its source and licence are not known to the project (the tags say artist "flyhi420", no licence), so the ADR stays Proposed until the owner confirms. It is a 4.7 MB binary that enters git history for good once committed, and every build carries it. It was measured (about 2 dB louder than the battle track on average) but no person has listened for the loop point.
-- Doc drift: the README's project layout lists 6 of the 7 autoloads (`Transition` is missing), and neither the README nor `docs/ARCHITECTURE.md` mentions `tools/check.sh` or `tools/MathQuizPreview.tscn`.
+- Doc drift: the README's project layout lists only `ARCHITECTURE.md` under `docs/` (it also holds `PROJECT-STATE.md` and `adr/`), and the *Project setup* bullet in *Now* still says project-kit 1.6.0, a *Coordination* section and "no contract has ever been dispatched" (the project is on 2.0.1 with *How work runs*, and a contract has been run). The 2026-12-10 docs contract left both alone, as outside its scope.
 - `PRODUCT.md`: success criteria are undecided, and the principles are proposed, not confirmed.
 - The old branch `claude/vibrant-mayer-30ahpn` (2 commits, history unrelated to `main`) is still on GitHub.
 
@@ -89,6 +89,15 @@
 | 2026-11-02 | GitHub's default branch is `main` | owner | GitHub repo settings |
 
 ## Session log
+
+### 2026-12-10 · Docs in step with the game
+
+- A worker on Wright's contract `.handover/2026-12-10-doc-drift.md` (signed off 2026-12-10 21:16), on `wright/2026-12-10-doc-drift`, cut from `main` at `6d010d8`. Documentation only: no code, scene, script, tool or `project.godot` changed, so the game plays as it did.
+- `README.md`: the project layout names all eight autoloads as `project.godot` lists them (`Transition` was missing), and its `tools/` line names `check.sh`, `SmokeTest`, `MathQuizPreview` and `ArtPreview`. Two new sections, *The check* and *Learning Mode question preview*, say what `bash tools/check.sh` and `tools/MathQuizPreview.tscn` are for and how each is run.
+- `docs/ARCHITECTURE.md`: the Autoloads table has rows for `Music` and `Transition` (written from `autoloads/Music.gd` and `autoloads/Transition.gd`), so all eight autoloads have one.
+- This file: the doc-drift line in Known gaps counted seven autoloads and said `docs/ARCHITECTURE.md` named neither tool (its *Dev tools* section already did). It now says only what is still out of step: the README's `docs/` line and *Now*'s *Project setup* bullet. *Now*, *In progress*, *Next* and the masthead are untouched, as the contract asks; *Last updated* already read 2026-12-10.
+- Checks: `bash tools/check.sh`: `check: PASS`, no `ERROR:` line (`[quiz] fuzz: 18000 questions checked, 0 bad`, `music: ok`, `cards: ok`, `lang: ok (548 translations, 22 patterns tried, 592 strings in the code all translated)`, `economy: ok`, `shop: ok`, `economy gate: ok`, `mechs: ok`, `boss: ok`, `final wave: WON after 134 s`), run twice (the first run's final wave: 112 s), the second time with every edit in place. `kit.py check .`: required 0, recommended 0, OK 37.
+- Committed on the task branch; merging it and pushing stay the owner's. Next: unchanged.
 
 ### 2026-12-10 · project-kit 2.0.1: the state hook leaves worktrees alone
 

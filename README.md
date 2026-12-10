@@ -100,12 +100,12 @@ Every mech carries the weight of a full cheek pouch differently: the tank loses 
 ## Project layout
 
 ```
-autoloads/   GameManager, CardDB, JuiceManager, PixelArt, Sfx, Music, Lang (languages)
+autoloads/   Lang (languages), PixelArt, Sfx, Music, GameManager, CardDB, JuiceManager, Transition (scene wipe)
 assets/      music/ (the title song, the only file asset)
 scenes/      TitleScreen, MainArena, MechPlayer, RatEnemy, TowerBase
 scripts/     arena/ core/ systems/ mech/ enemies/ towers/ ui/ art/
 shaders/     hit_flash.gdshader
-tools/       ArtPreview + SmokeTest (bot-driven automated playtest)
+tools/       check.sh (the check), SmokeTest (bot-driven automated playtest), MathQuizPreview (Learning Mode puzzles), ArtPreview
 docs/        ARCHITECTURE.md
 ```
 
@@ -118,3 +118,25 @@ godot --headless --path . res://tools/SmokeTest.tscn -- --waves=5 --speed=4 --sp
 ```
 
 This runs two bot pilots through several waves. They build towers, bank and cram seeds, overheat their wheels and draft cards, and the run ends with a printed summary.
+
+### The check
+
+```bash
+bash tools/check.sh
+```
+
+`tools/check.sh` is the project's check: run it from the repository root before calling a change done. It finds Godot 4 itself (a `godot` or `godot4` on the path, a `Godot_v4*` binary on the path, or the file the `GODOT` environment variable names) and then:
+
+1. imports the project headless;
+2. fuzzes the Learning Mode questions (`tools/MathQuizPreview.tscn`, below);
+3. runs the bot playtest above: five waves with every regression check switched on, then again as the tank and the drone, against the final boss, and through a whole short game that ends at the Great Horned Gouda.
+
+It fails on any `ERROR:` line and prints `check: PASS` when everything is green. Given arguments (`bash tools/check.sh --waves=3 --speed=4 --spawn-all`), it still imports and fuzzes, then runs the bot playtest once with those options. [Dev tools](docs/ARCHITECTURE.md#dev-tools-tools) in the architecture notes describes the bot playtest and its options.
+
+### Learning Mode question preview
+
+```bash
+godot --path . res://tools/MathQuizPreview.tscn
+```
+
+`tools/MathQuizPreview.tscn` is the dev tool for Learning Mode's puzzles. It shows the quiz screen with fake pilots across the levels and question types and saves screenshots to `screenshots/quiz_*.png`, tests the question validator and fuzzes it over every type, then runs a button-mashing bot that must finish every type at every level, and quits. It opens a window (not `--headless`) because it takes screenshots. Options after `--`: `--only=odd,mirror` screenshots just those types, `--no-shots` skips the screenshots, `--no-mash` skips the bot. `bash tools/check.sh` runs it headless with `--no-shots --no-mash`, so the check covers only the validator and the fuzz.

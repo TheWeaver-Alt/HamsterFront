@@ -1,6 +1,6 @@
 # Project state
 
-**Stage:** playable start to finish (twenty waves and a final boss), four mechs, English and Lithuanian · **Last updated:** 2026-12-07 · **Next:** the owner reads the Lithuanian and plays the whole game (siege tank, the Gouda, the new numbers).
+**Stage:** playable start to finish (twenty waves and a final boss), four mechs, English and Lithuanian · **Last updated:** 2026-12-10 · **Next:** the owner reads the Lithuanian and plays the whole game (siege tank, the Gouda, the new numbers).
 
 <!-- project-kit 1.6.0. This file owns status. /handoff rewrites Now and adds a session-log entry at the top. -->
 
@@ -90,12 +90,28 @@
 
 ## Session log
 
+### 2026-12-10 · project-kit 2.0.0: *How work runs* in place of *Coordination*
+
+- The owner's word to move HamsterFront to project-kit 2.0.0 (2026-12-09, then 2026-12-10 for the rules). Done from Augmentation (`C:\agent-toolbox`) with the toolbox's kit; the game's code is untouched.
+- The kit's files (`kit.py upgrade C:/HamsterFront --apply`, after a clean dry run): both hooks at 2.0.0 (the guard now refuses any edit to the files that guard this project, and fails closed), `.claude/settings.json`'s hook entries through `${CLAUDE_PROJECT_DIR}` and without the SessionStart reminder, the kit mark in `start`, `verify`, `handoff` and `adr`, and the manifest's `kit` at 2.0.0.
+- The rules: `AGENTS.md`'s *Coordination* is the kit's 2.0.0 *How work runs*. `CLAUDE.md`'s kit mark and Hooks list follow 2.0.0, in place of the 2026-12-08 entry's 1.6.0 wording (never committed), its Global plugins line names `project-kit:take-contract`, and `.handover/README.md` says the same. Wright's workers can take HamsterFront's contracts from here, and there is no long-lived Coordinator.
+- Checks: `kit.py check C:/HamsterFront`: required 0, recommended 0, OK 37 (before: recommended 1, `rules.workflow`); `kit.py upgrade C:/HamsterFront`: 0 files left to write. Documentation and kit files only, so `bash tools/check.sh` was not re-run.
+- Committed on `main` at the owner's word (2026-12-10: "can you make the commits?"), together with the 2026-12-08 entry's change, which this one builds on; the push is the owner's.
+- Next: unchanged.
+
+### 2026-12-08 · CLAUDE.md's Hooks list brought up to date
+
+- The owner asked for it after the 1.6.0 alignment. `CLAUDE.md`'s Hooks section now follows the kit's 1.6.0 wording: the scripts are wired in `.claude/settings.json` (Claude Code) and `.agents/hooks.json` (Antigravity); `state_sync.py` runs at Stop and, in Claude Code, at SessionStart, and also reminds a session of a dispatched contract with no `taken`, `held` or `refused` line. Nothing else in `CLAUDE.md` changed (its kit mark and Global plugins section still read as before).
+- Checks: `python -I /c/agent-toolbox/plugins/project-kit/kit/kit.py check C:/HamsterFront`: required 0, recommended 0, OK 39. Documentation only, so `bash tools/check.sh` was not re-run (it passed on 2026-12-07 on the same code).
+- Not committed.
+- Next: unchanged.
+
 ### 2026-12-07 · Aligned to project-kit 1.6.0
 
 - The owner said "Yes, align" and approved every row of the plan (all rows, `personal: false`, no Superpowers). Nothing was deleted or overwritten; the game's code is untouched.
 - Created (the kit never overwrites): `.handover/README.md`, `.agents/skills.json`, `.agents/hooks.json`.
 - Edited: `.claude/project-kit.json` (`kit` 1.0.0 to 1.6.0, a `coordination` block with `hands: ["claude"]` and `personal: false`, `aligned` 2026-12-07; every other key as it was); `AGENTS.md` (a *Coordination* section before *Project rules*, nothing else); `.claude/hooks/guard_private.py` (1.0.0 to 1.1.0) and `.claude/hooks/state_sync.py` (1.0.0 to 1.3.0), the kit's copies (the old ones held only the older kit code, no project lines); `.claude/settings.json` (a SessionStart entry running `state_sync.py`; the permissions and the other two hooks as they were); the kit mark in the four skills (`start`, `verify`, `handoff`, `adr`, whose bodies already matched the kit).
-- Left as they are: `CLAUDE.md` (its Hooks list still says `state_sync.py` runs at Stop only, and does not mention `.agents/`; a two-line doc fix the owner has not been asked about), and the manifest's `design: DESIGN.md` mapping (no such file; the check does not ask for one).
+- Left as they are: the manifest's `design: DESIGN.md` mapping (no such file; the check does not ask for one). `CLAUDE.md`'s Hooks list was left out of the approved rows and fixed the next day (see the 2026-12-08 entry).
 - Checked by hand: the new guard blocks a read of a credentials file (exit 2) and passes a script; for an Antigravity-style call it answers `{"decision": "allow"}` or `deny`; `state_sync.py` is silent at SessionStart and asks for a state update at Stop when `.claude/` changed after this file (which is what the hook just did).
 - Checks: `python -I /c/agent-toolbox/plugins/project-kit/kit/kit.py check C:/HamsterFront`: before, required to fix 6, recommended 6, OK 24; after, required 0, recommended 0, OK 39. The project's own check, after every edit: `bash tools/check.sh`: `check: PASS`, no `ERROR:` line (`music: ok (menu song loads and loops, 200 s)`, `cards: ok (37 cards ...)`, `lang: ok (548 translations, 22 patterns tried, 592 strings in the code all translated)`, `economy: ok`, `shop: ok`, `economy gate: ok`, `mechs: ok (... siege mode ...)`, `boss: ok (summon, spit, roll, phases, dizzy, death, victory, keep playing; crashes=1)`, `final wave: WON after 113 s`). The game's code did not change, so this is the same result as before the alignment.
 - Committed on `main` as `0c32045` (the owner asked for it), not pushed. `bash tools/check.sh` was run once more on the final tree before the commit: `check: PASS`, no `ERROR:` line, `final wave: WON after 133 s`; `kit.py check`: required 0, recommended 0, OK 39.

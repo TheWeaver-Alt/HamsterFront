@@ -14,7 +14,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"C:/HamsterFront/.claude/hooks/guard_private.py\"",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/guard_private.py\"",
             "timeout": 10,
             "statusMessage": "Checking this is not private material..."
           }
@@ -26,20 +26,9 @@
         "hooks": [
           {
             "type": "command",
-            "command": "python \"C:/HamsterFront/.claude/hooks/state_sync.py\"",
+            "command": "python \"${CLAUDE_PROJECT_DIR}/.claude/hooks/state_sync.py\"",
             "timeout": 10,
             "statusMessage": "Checking the project state is in step..."
-          }
-        ]
-      }
-    ],
-    "SessionStart": [
-      {
-        "hooks": [
-          {
-            "type": "command",
-            "command": "python \"C:/HamsterFront/.claude/hooks/state_sync.py\"",
-            "timeout": 10
           }
         ]
       }

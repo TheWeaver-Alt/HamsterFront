@@ -17,6 +17,10 @@ than any state file. And a session that works in one is never asked. The hook ru
 main checkout's (a worker's on CRATE did, 2026-12-10), so its question would be about the wrong
 checkout, and the answer would end the worker's turn in place of its report. Its contract and
 Wright's review keep its own state in step.
+
+2.1.0 counts .worktrees/ too, where a contract's worktree lives in either IDE, and in Antigravity
+waits for the turn to be fully idle: while background tasks still run (`fullyIdle` false) it never
+asks, since they may be the ones bringing the state in step.
 """
 
 import json
@@ -24,16 +28,17 @@ import os
 import sys
 from pathlib import Path
 
-KIT_HOOK = "state_sync 2.0.1"
+KIT_HOOK = "state_sync 2.1.0"
 
 SKIP_PARTS = {"node_modules", ".venv", "__pycache__", "dist", "build", ".git", ".pytest_cache"}
 SKIP_NAMES = {"settings.local.json"}
-# Where Claude Code and the desktop app put a checkout's worktrees, each a checkout of its own.
-LANES = (".claude", "worktrees")
+# Where a checkout's worktrees live, each a checkout of its own: Claude Code's and the desktop
+# app's, and (2.1.0) the harness-neutral folder a contract's worktree gets.
+LANES = ((".claude", "worktrees"), (".worktrees",))
 # Antigravity ends a normal turn with "model_stop" (its docs) or "NO_TOOL_CALL"; any other reason
 # (an error, the step limit, a cancel) stops without asking.
 AGY_NORMAL_STOPS = {"model_stop", "no_tool_call"}
-AGY_KEYS = ("executionNum", "terminationReason", "continuationActive")
+AGY_KEYS = ("executionNum", "terminationReason", "continuationActive", "fullyIdle")
 
 
 def allow(is_agy: bool) -> int:
@@ -55,9 +60,9 @@ def agy_continuing(data: dict) -> bool:
         return True  # unreadable: never risk asking in a loop
 
 
-def lanes_of(root: Path) -> str:
-    """The folder that holds this checkout's worktrees, as a path to compare."""
-    return os.path.normcase(os.path.abspath(root.joinpath(*LANES)))
+def lanes_of(root: Path) -> tuple:
+    """The folders that hold this checkout's worktrees, as paths to compare."""
+    return tuple(os.path.normcase(os.path.abspath(root.joinpath(*lane))) for lane in LANES)
 
 
 def within(path: str, folder: str) -> bool:
@@ -74,8 +79,7 @@ def in_lane(data: dict, root: Path) -> bool:
         here = os.path.normcase(os.path.realpath(cwd))
     except (OSError, ValueError):
         return False
-    lanes = lanes_of(root)
-    return here != lanes and within(here, lanes)
+    return any(here != lane and within(here, lane) for lane in lanes_of(root))
 
 
 def stale_state(root: Path) -> str:
@@ -97,7 +101,7 @@ def stale_state(root: Path) -> str:
         if not base.is_dir():
             continue
         for current, dirs, files in os.walk(base):
-            if within(os.path.normcase(os.path.abspath(current)), lanes):
+            if any(within(os.path.normcase(os.path.abspath(current)), lane) for lane in lanes):
                 dirs[:] = []  # a worktree is a checkout of its own (2.0.1)
                 continue
             dirs[:] = [d for d in dirs if d not in SKIP_PARTS]
@@ -128,6 +132,8 @@ def main() -> int:
 
     is_agy = any(key in data for key in AGY_KEYS)
     if is_agy:
+        if data.get("fullyIdle") is False:
+            return allow(True)  # background tasks still run (2.1.0): ask once the turn is really over
         if str(data.get("terminationReason") or "model_stop").lower() not in AGY_NORMAL_STOPS:
             return allow(True)
         if agy_continuing(data):

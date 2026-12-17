@@ -10,7 +10,8 @@ inspected, never the content an agent writes, so docs may name these files freel
 It fails closed (2.0.0). A call it can't read, a manifest it can't read, or an error of its own
 blocks the call and says why; nothing here lets a call through by accident. The project's own
 lists live in .claude/project-kit.json ("private" and "never_open"); the defaults below always
-apply. This file is the same in every project: `kit.py check` compares it with the kit's copy and
+apply. 2.1.0 reads Antigravity's run_workflow (its script, the script's path and its folder) the
+way it reads a shell command, and lets its two progress notes (update_focus, update_steps) pass. This file is the same in every project: `kit.py check` compares it with the kit's copy and
 `kit.py upgrade` renews it.
 """
 
@@ -21,7 +22,7 @@ import re
 import sys
 from pathlib import Path
 
-KIT_HOOK = "guard_private 2.0.0"
+KIT_HOOK = "guard_private 2.1.0"
 
 SECRET = re.compile(
     r"client_secret[^/\\\s'\"]*\.json"
@@ -71,6 +72,9 @@ AGY_PATH_KEYS = {
 AGY_WRITE_TOOLS = {"edit_file", "replace_file_content", "multi_replace_file_content", "write_file", "write_to_file"}
 AGY_SHELL_TOOLS = {"run_command", "bash", "powershell"}
 AGY_SHELL_KEYS = ("CommandLine", "Command", "command", "Cwd", "cwd")
+# run_workflow (2.1.0) runs a script, given inline or by path, so it is read like a shell command:
+# every string in its arguments (Script, ScriptPath, Cwd), whatever key holds it.
+AGY_WORKFLOW_TOOLS = {"run_workflow"}
 # Antigravity's own tools that reach no file, shell or port. Since 2.0.0 invoke_subagent and
 # send_message are not among them: a delegated prompt is checked like any other call.
 AGY_INTERNAL_TOOLS = {
@@ -81,6 +85,9 @@ AGY_INTERNAL_TOOLS = {
     "manage_subagents",
     "list_plugin_accounts",
     "search_marketplace",
+    # 2.1.0: the agent's own progress notes, which reach no file, shell or port.
+    "update_focus",
+    "update_steps",
 }
 
 # The files that guard a project. No tool call writes, moves or deletes them: the owner changes
@@ -275,6 +282,8 @@ def decide(data: dict, is_agy: bool) -> int:
     if (is_agy and tool in AGY_SHELL_TOOLS) or (not is_agy and tool in SHELL_TOOLS):
         kind = "shell"
         text = decoded(joined(args, AGY_SHELL_KEYS if is_agy else ("command",)))
+    elif is_agy and tool in AGY_WORKFLOW_TOOLS:
+        kind, text = "shell", decoded(" ".join(strings(args)))
     elif is_agy and tool in AGY_PATH_KEYS:
         kind = "write" if tool in AGY_WRITE_TOOLS else "path"
         text = joined(args, AGY_PATH_KEYS[tool])

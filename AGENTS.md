@@ -58,7 +58,7 @@ At the end of meaningful work, record it in `docs/PROJECT-STATE.md`, not in chat
 - **Hands allowed here:** `claude`. A worker runs its own contract only, and starts no other session.
 - **Tier 0, without asking:** the task branch or worktree, an install that only syncs the unchanged lockfile (`npm ci`, `uv sync --locked`), the checks, `kit.py check` and `kit.py upgrade`, and local commits on the task branch once the checks pass. Hands-on, commit only when the owner asks.
 - **Tier 1, signed off first:** new or changed dependencies and pins, ADRs, storage or trust shapes, a new project and its repository: in a contract, its *Scope* names them; hands-on, ask the owner.
-- **Tier 2, the owner's alone and never delegated:** merges into `main`, pushes, anything public or outward-facing, `~/.claude/` and global installs, real data, credentials, `never_open` ports, and the files that guard this project (`.claude/hooks/`, `.claude/settings*.json`, `.claude/project-kit.json`, `.agents/hooks.json`, `.git/hooks/`), which the guard keeps every agent from editing and only the owner or `kit.py upgrade` changes.
+- **Tier 2, when the owner asks in chat:** merges, pushes, anything public, `~/.claude/` and global installs. Asked, do it, without asking again; a worker or a contract never does. The guard sees to the rest: it denies real data, credentials and `never_open` ports, and asks the owner before a change to its own files.
 - **One status file:** `docs/PROJECT-STATE.md`. A worker records its run there and in its contract's *Result*; Wright reads both, and the git log.
 
 ## Project rules
